@@ -1,3 +1,4 @@
+from django.contrib.gis.geos import Point
 from django.core.management.base import BaseCommand
 from locations.models import RegionalCenter
 
@@ -511,14 +512,15 @@ class Command(BaseCommand):
             },
             "Westside Regional Center": {
                 "phone": "310-258-4000",
-                "address": "5901 Green Valley Circle, Suite 320, Culver City, CA 90230",
+                "address": "777 S. Aviation Boulevard",
+                "suite": "105",
                 "website": "https://www.westsiderc.org",
-                "city": "Culver City",
+                "city": "El Segundo",
                 "state": "CA",
-                "zip_code": "90230",
+                "zip_code": "90245",
                 "county_served": "Los Angeles",
-                "latitude": 34.0211,
-                "longitude": -118.3965,
+                "latitude": 33.9060162,
+                "longitude": -118.3791268,
                 "zip_codes": [
                     "90024",
                     "90025",
@@ -602,6 +604,22 @@ class Command(BaseCommand):
 
         for center_name, center_data in la_regional_centers.items():
             try:
+                office_fields = {}
+                if "suite" in center_data:
+                    lat = center_data["latitude"]
+                    lng = center_data["longitude"]
+                    address = center_data["address"]
+                    suite = center_data["suite"]
+                    city = center_data["city"]
+                    zip_code = center_data["zip_code"]
+                    office_fields = {
+                        "suite": suite,
+                        "location": Point(lng, lat, srid=4326),
+                        "location_name": f"{city} Main",
+                        "location_coordinates": (
+                            f"{address}, Suite {suite}\n{city} {zip_code}\n({lat}, {lng})"
+                        ),
+                    }
                 # First, try to find existing regional centers with similar names
                 existing_centers = RegionalCenter.objects.filter(
                     regional_center__icontains=center_name.split()[
@@ -637,6 +655,7 @@ class Command(BaseCommand):
                         service_areas=center_data["service_areas"],
                         is_la_regional_center=True,
                         service_radius_miles=25.0,
+                        **office_fields,
                     )
                     created_count += 1
                     self.stdout.write(f"✓ Created: {center_name}")
@@ -657,6 +676,8 @@ class Command(BaseCommand):
                 regional_center.service_areas = center_data["service_areas"]
                 regional_center.is_la_regional_center = True
                 regional_center.service_radius_miles = 25.0
+                for field, value in office_fields.items():
+                    setattr(regional_center, field, value)
                 regional_center.save()
                 updated_count += 1
                 self.stdout.write(f"✓ Updated: {center_name}")

@@ -25,7 +25,8 @@ data class RegionalCenter(
     val serviceAreas: List<String>? = null,
     @SerializedName("county_served")
     val countyServed: String? = null,
-    val distance: Double? = null
+    val distance: Double? = null,
+    val suite: String? = null
 ) {
     val formattedPhone: String
         get() {
@@ -40,6 +41,13 @@ data class RegionalCenter(
     val fullAddress: String
         get() = buildString {
             address?.let { append(it) }
+            suite?.trim()?.takeIf { it.isNotEmpty() }?.let { officeSuite ->
+                if (isNotEmpty()) append(", ")
+                if (!officeSuite.startsWith("Suite ", ignoreCase = true) &&
+                    !officeSuite.startsWith("Ste.", ignoreCase = true)
+                ) append("Suite ")
+                append(officeSuite)
+            }
             if (city != null || state != null || zipCode != null) {
                 if (isNotEmpty()) append(", ")
                 city?.let { append(it) }

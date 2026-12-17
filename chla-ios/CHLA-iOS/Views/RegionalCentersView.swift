@@ -1375,7 +1375,7 @@ struct RCDetailData {
                 and families to achieve their personal goals and live \
                 meaningful lives in their communities.
                 """,
-            address: "5901 Green Valley Circle, Suite 320, Culver City, CA 90230",
+            address: "777 S. Aviation Boulevard, Suite 105, El Segundo, CA 90245",
             providerCount: 289,
             residentsServed: "33,000+",
             services: [

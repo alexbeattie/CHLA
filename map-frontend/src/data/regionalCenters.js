@@ -156,7 +156,7 @@ export const REGIONAL_CENTERS = {
     phone: '310-258-4000',
     phoneFormatted: '(310) 258-4000',
     website: 'https://www.westsiderc.org',
-    address: '5901 Green Valley Circle, Suite 320, Culver City, CA 90230',
+    address: '777 S. Aviation Boulevard, Suite 105, El Segundo, CA 90245',
     highlights: [
       'Westside community focus',
       'Inclusive recreation programs',
