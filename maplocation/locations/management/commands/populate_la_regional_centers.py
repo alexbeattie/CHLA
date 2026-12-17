@@ -11,14 +11,15 @@ class Command(BaseCommand):
         la_regional_centers = {
             "Eastern Los Angeles Regional Center": {
                 "phone": "626-299-4700",
-                "address": "1000 S. Fremont Ave, Unit 35, Alhambra, CA 91803",
+                "address": "1000 South Fremont Avenue",
+                "suite": None,
                 "website": "https://www.elarc.org",
                 "city": "Alhambra",
                 "state": "CA",
                 "zip_code": "91803",
                 "county_served": "Los Angeles",
-                "latitude": 34.0953,
-                "longitude": -118.1270,
+                "latitude": 34.080352,
+                "longitude": -118.151849,
                 "zip_codes": [
                     "91801",
                     "91802",
@@ -52,14 +53,15 @@ class Command(BaseCommand):
             },
             "Frank D. Lanterman Regional Center": {
                 "phone": "213-383-1300",
-                "address": "3303 Wilshire Blvd, Suite 700, Los Angeles, CA 90010",
+                "address": "3303 Wilshire Boulevard, First Floor",
+                "suite": None,
                 "website": "https://www.lanterman.org",
                 "city": "Los Angeles",
                 "state": "CA",
                 "zip_code": "90010",
                 "county_served": "Los Angeles",
-                "latitude": 34.0628,
-                "longitude": -118.3087,
+                "latitude": 34.061772,
+                "longitude": -118.294495,
                 "zip_codes": [
                     "90004",
                     "90005",
@@ -150,15 +152,16 @@ class Command(BaseCommand):
                 ],
             },
             "Harbor Regional Center": {
-                "phone": "310-540-1711",
-                "address": "21231 Hawthorne Blvd, Torrance, CA 90503",
+                "phone": "310-543-0100",
+                "address": "21309 Hawthorne Boulevard",
+                "suite": None,
                 "website": "https://www.harborrc.org",
                 "city": "Torrance",
                 "state": "CA",
                 "zip_code": "90503",
                 "county_served": "Los Angeles",
-                "latitude": 33.8358,
-                "longitude": -118.3406,
+                "latitude": 33.8357291,
+                "longitude": -118.3563558,
                 "zip_codes": [
                     "90501",
                     "90502",
@@ -247,14 +250,15 @@ class Command(BaseCommand):
             },
             "North Los Angeles Regional Center": {
                 "phone": "818-778-1900",
-                "address": "9200 Oakdale Ave, Suite 100, Chatsworth, CA 91311",
+                "address": "9200 Oakdale Avenue",
+                "suite": "100",
                 "website": "https://www.nlacrc.org",
                 "city": "Chatsworth",
                 "state": "CA",
                 "zip_code": "91311",
                 "county_served": "Los Angeles",
-                "latitude": 34.2572,
-                "longitude": -118.6011,
+                "latitude": 34.2386638,
+                "longitude": -118.565973,
                 "zip_codes": [
                     "91301",
                     "91302",
@@ -610,6 +614,7 @@ class Command(BaseCommand):
                     lng = center_data["longitude"]
                     address = center_data["address"]
                     suite = center_data["suite"]
+                    office_address = f"{address}, Suite {suite}" if suite else address
                     city = center_data["city"]
                     zip_code = center_data["zip_code"]
                     office_fields = {
@@ -617,7 +622,7 @@ class Command(BaseCommand):
                         "location": Point(lng, lat, srid=4326),
                         "location_name": f"{city} Main",
                         "location_coordinates": (
-                            f"{address}, Suite {suite}\n{city} {zip_code}\n({lat}, {lng})"
+                            f"{office_address}\n{city} {zip_code}\n({lat}, {lng})"
                         ),
                     }
                 # First, try to find existing regional centers with similar names

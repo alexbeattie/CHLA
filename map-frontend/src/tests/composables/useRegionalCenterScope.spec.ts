@@ -4,6 +4,7 @@ import { flushPromises } from '@vue/test-utils';
 import { readFileSync } from 'node:fs';
 import { useRegionalCenterScope, reconcileRegionalCenter, regionalCenterKey } from '@/composables/useRegionalCenterScope';
 import { LA_REGIONAL_CENTERS } from '@/constants/regionalCenters';
+import { REGIONAL_CENTERS } from '@/data/regionalCenters';
 
 const ca = JSON.parse(readFileSync('public/assets/geo/ca_regional_centers.geojson', 'utf8'));
 const la = JSON.parse(readFileSync('public/assets/geo/la_rc_7.geojson', 'utf8'));
@@ -86,6 +87,31 @@ describe('existing map regional center scope', () => {
       phone: '(310) 258-4000',
       coordinates: { lat: 33.9060162, lng: -118.3791268 },
     });
+  });
+  it.each([
+    ['south-central-la', 'SCLARC', '2500 South Western Avenue', 'Los Angeles', '90018', '(213) 744-7000'],
+    ['north-la-county', 'NLACRC', '9200 Oakdale Avenue, Suite 100', 'Chatsworth', '91311', '(818) 778-1900'],
+    ['san-gabriel-pomona', 'SG/PRC', '75 Rancho Camino Drive', 'Pomona', '91766', '(909) 620-7722'],
+    ['eastern-la', 'ELARC', '1000 South Fremont Avenue', 'Alhambra', '91803', '(626) 299-4700'],
+    ['harbor', 'HRC', '21309 Hawthorne Boulevard', 'Torrance', '90503', '(310) 543-0100'],
+    ['lanterman', 'FDLRC', '3303 Wilshire Boulevard, First Floor', 'Los Angeles', '90010-1710', '(213) 383-1300'],
+  ])('keeps %s contact details and map card in sync', async (slug, acronym, address, city, zip, phone) => {
+    const { scope } = await loaded();
+    expect(scope.scopeCenters.value.find(center => center.abbreviation === acronym)).toMatchObject({
+      address, city, zip_code: zip, phone,
+    });
+    expect(REGIONAL_CENTERS[slug as keyof typeof REGIONAL_CENTERS]).toMatchObject({
+      address: `${address}, ${city}, CA ${zip}`,
+      phone: phone.replace(/[^0-9]/g, '').replace(/^(...)(...)(....)$/, '$1-$2-$3'),
+      phoneFormatted: phone,
+    });
+  });
+  it('uses the new main-office pins for North LA County and Harbor', async () => {
+    const { scope } = await loaded();
+    expect(scope.scopeCenters.value.find(center => center.abbreviation === 'NLACRC')?.coordinates)
+      .toEqual({ lat: 34.2386638, lng: -118.565973 });
+    expect(scope.scopeCenters.value.find(center => center.abbreviation === 'HRC')?.coordinates)
+      .toEqual({ lat: 33.8357291, lng: -118.3563558 });
   });
   it('retries pending source data on idle, renders all 21, and preserves the fit', async () => {
     const { scope, map } = await loaded();
