@@ -1,0 +1,134 @@
+{
+  "AWSTemplateFormatVersion": "2010-09-09",
+  "Description": "KiNDD host routes for separate Elastic Beanstalk target groups.",
+  "Parameters": {
+    "HttpListener": {
+      "Type": "String"
+    },
+    "HttpsListener": {
+      "Type": "String"
+    },
+    "ApiTarget": {
+      "Type": "String"
+    },
+    "McpTarget": {
+      "Type": "String"
+    },
+    "ApiHost": {
+      "Type": "String"
+    },
+    "McpHost": {
+      "Type": "String"
+    }
+  },
+  "Resources": {
+    "ApiHttpRule": {
+      "Type": "AWS::ElasticLoadBalancingV2::ListenerRule",
+      "Properties": {
+        "ListenerArn": {
+          "Ref": "HttpListener"
+        },
+        "Priority": 101,
+        "Conditions": [
+          {
+            "Field": "host-header",
+            "Values": [
+              {
+                "Ref": "ApiHost"
+              }
+            ]
+          }
+        ],
+        "Actions": [
+          {
+            "Type": "forward",
+            "TargetGroupArn": {
+              "Ref": "ApiTarget"
+            }
+          }
+        ]
+      }
+    },
+    "McpHttpRule": {
+      "Type": "AWS::ElasticLoadBalancingV2::ListenerRule",
+      "Properties": {
+        "ListenerArn": {
+          "Ref": "HttpListener"
+        },
+        "Priority": 102,
+        "Conditions": [
+          {
+            "Field": "host-header",
+            "Values": [
+              {
+                "Ref": "McpHost"
+              }
+            ]
+          }
+        ],
+        "Actions": [
+          {
+            "Type": "forward",
+            "TargetGroupArn": {
+              "Ref": "McpTarget"
+            }
+          }
+        ]
+      }
+    },
+    "ApiHttpsRule": {
+      "Type": "AWS::ElasticLoadBalancingV2::ListenerRule",
+      "Properties": {
+        "ListenerArn": {
+          "Ref": "HttpsListener"
+        },
+        "Priority": 101,
+        "Conditions": [
+          {
+            "Field": "host-header",
+            "Values": [
+              {
+                "Ref": "ApiHost"
+              }
+            ]
+          }
+        ],
+        "Actions": [
+          {
+            "Type": "forward",
+            "TargetGroupArn": {
+              "Ref": "ApiTarget"
+            }
+          }
+        ]
+      }
+    },
+    "McpHttpsRule": {
+      "Type": "AWS::ElasticLoadBalancingV2::ListenerRule",
+      "Properties": {
+        "ListenerArn": {
+          "Ref": "HttpsListener"
+        },
+        "Priority": 102,
+        "Conditions": [
+          {
+            "Field": "host-header",
+            "Values": [
+              {
+                "Ref": "McpHost"
+              }
+            ]
+          }
+        ],
+        "Actions": [
+          {
+            "Type": "forward",
+            "TargetGroupArn": {
+              "Ref": "McpTarget"
+            }
+          }
+        ]
+      }
+    }
+  }
+}

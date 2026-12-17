@@ -166,131 +166,31 @@ outside localhost. Clients send `Authorization: Bearer <token>`.
 
 ## Deployment
 
-This mirrors `maplocation`'s existing Elastic Beanstalk Docker setup
-(same AWS account, region `us-west-2`, profile `personal`), as its own EB
-**application** (`kindd-mcp`) so it deploys and scales independently of the
-Django API.
+The `kindd-mcp` application runs in the `kindd-mcp-shared` Elastic Beanstalk
+environment in `us-west-2`. It shares an Application Load Balancer with
+the Django API. Each application has its own target group and release.
 
-Domain: this is new infrastructure, so it uses the canonical `kinddhelp.org`
-domain (per `docs/SEO_ORG_DOMAIN_CUTOVER.md`), not the legacy
-`api.kinddhelp.com` infra identifier.
+For new environments or recovery, follow the [shared ALB guide](../docs/SHARED_ALB.md).
+The listener owns the TLS certificates. Keep the idle timeout at 300 seconds
+on the load balancer for long-running tool calls.
 
-**Status: live** at `https://mcp.kinddhelp.org`.
-
-- EB application: `kindd-mcp`, environment: `kindd-mcp-prod`
-  (`kindd-mcp-prod.eba-fsy3h9iw.us-west-2.elasticbeanstalk.com`)
-- ACM certificate for `mcp.kinddhelp.org`: issued
-  (`arn:aws:acm:us-west-2:795519544722:certificate/b202e180-b7c5-4b65-a42b-fdac3ef11f50`)
-- `kindd/prod/mcp-auth-token` exists in Secrets Manager; the EB instance
-  role (`aws-elasticbeanstalk-ec2-role`) has `secretsmanager:GetSecretValue`
-  on it (added to the existing `KinddSecretsManagerRead` inline policy).
-- Route 53 `A`/`AAAA` alias records for `mcp.kinddhelp.org` point at the
-  environment's ALB.
-
-The steps below are kept as the reproducible runbook for future
-environments (e.g. a `kindd-mcp-staging`) or disaster recovery.
-
-### 1. Create the secret (recommended over a plain env var)
+The production workflow deploys Django and the frontend. Deploy the MCP
+bundle separately from `kindd_mcp/` with the EB CLI initialized for
+`kindd-mcp` and the intended AWS account.
 
 ```bash
-TOKEN=$(python3 -c "import secrets; print(secrets.token_urlsafe(32))")
-aws secretsmanager create-secret \
-  --name kindd/prod/mcp-auth-token \
-  --secret-string "$TOKEN" \
-  --region us-west-2 --profile personal
+eb deploy kindd-mcp-shared --region us-west-2
+curl -fsS https://mcp.kinddhelp.org/health
 ```
 
-Grant the EB instance role `secretsmanager:GetSecretValue` on this secret
-(same role already used for `kindd/prod/rds`, `kindd/prod/django-secret-key`).
-
-Save `$TOKEN` somewhere safe (e.g. your password manager) — it's the value
-clients configure as their bearer token.
-
-### 2. Request an ACM certificate for `mcp.kinddhelp.org`
-
-The existing `kinddhelp.org` certificate only covers the apex and `www.`,
-so a new certificate is needed:
-
-```bash
-aws acm request-certificate \
-  --domain-name mcp.kinddhelp.org \
-  --validation-method DNS \
-  --region us-west-2 --profile personal
-```
-
-Add the returned DNS validation CNAME to the `kinddhelp.org` Route 53
-hosted zone (`Z088350613YTBVXU66CGX`) and wait for `ISSUED` status:
-
-```bash
-aws acm describe-certificate --certificate-arn <cert-arn> \
-  --region us-west-2 --profile personal --query "Certificate.Status"
-```
-
-### 3. Create the EB application and environment
-
-```bash
-cd kindd_mcp
-eb init kindd-mcp --platform docker --region us-west-2 --profile personal
-eb create kindd-mcp-prod \
-  --region us-west-2 --profile personal \
-  --instance-type t3.small \
-  --elb-type application
-```
-
-This applies `.ebextensions/01_environment.config` automatically (port,
-health check path, ALB idle timeout).
-
-### 4. Attach the HTTPS listener
-
-Once the certificate from step 2 is `ISSUED`, add the listener. This is
-already committed as `.ebextensions/02_https_listener.config` with the
-cert ARN for `kindd-mcp-prod` filled in; for a new environment, regenerate
-it the same way:
-
-```bash
-cat > .ebextensions/02_https_listener.config <<EOF
-option_settings:
-  aws:elbv2:listener:443:
-    Protocol: HTTPS
-    SSLCertificateArns: <cert-arn-from-step-2>
-EOF
-eb deploy kindd-mcp-prod --region us-west-2 --profile personal
-```
-
-### 5. Point DNS at the environment
-
-```bash
-aws elasticbeanstalk describe-environments \
-  --environment-names kindd-mcp-prod \
-  --region us-west-2 --profile personal \
-  --query "Environments[0].CNAME"
-```
-
-Create an `A` (alias) record for `mcp.kinddhelp.org` in the
-`kinddhelp.org` hosted zone pointing at the environment's load balancer
-(EB environments support Route 53 alias records directly to their ALB).
-
-### 6. Verify
-
-```bash
-curl -I https://mcp.kinddhelp.org/health
-curl -s -o /dev/null -w "%{http_code}\n" -X POST https://mcp.kinddhelp.org/mcp \
-  -H "Content-Type: application/json" -H "Accept: application/json, text/event-stream" \
-  -d '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{}}'
-# expect 401 without a token, 200 with the correct bearer token
-```
-
-### 7. Configure CI/CD (optional, follow-up)
-
-Mirror `maplocation/.github/workflows/ci-cd.yml`'s `deploy-backend` job in a
-new workflow that runs `eb deploy kindd-mcp-prod` from `kindd_mcp/`.
+Verify `/mcp` rejects requests without a token and that an authenticated
+client can initialize and list tools.
 
 ## Security Notes
 
-- Auth is enforced once `KINDD_MCP_AUTH_TOKEN` is set (see
-  [Authentication](#authentication) above). Don't deploy step 3+ above
-  without first completing step 1, or the environment will come up
-  unauthenticated.
+- Before exposing the service, verify the instance role can read the
+  [bearer token](#authentication) from Secrets Manager. The Docker entrypoint exits if it can’t load
+  a nonempty `KINDD_MCP_AUTH_TOKEN`.
 - The underlying KiNDD API itself remains public/read-only; this token only
   controls who can reach the MCP tool surface, not who can read provider
   data via the existing public API.

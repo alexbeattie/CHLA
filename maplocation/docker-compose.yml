@@ -6,6 +6,7 @@ services:
     ports:
       - "80:8000"
     environment:
+      - KINDD_VERIFY_SCHEMA_ONLY=${KINDD_VERIFY_SCHEMA_ONLY:-0}
       - DJANGO_SECRET_KEY=${DJANGO_SECRET_KEY}
       - DJANGO_DEBUG=${DJANGO_DEBUG:-false}
       - ALLOWED_HOSTS=${ALLOWED_HOSTS:-*}

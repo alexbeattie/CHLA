@@ -8,12 +8,14 @@ set -e
 #      fetched here at container startup if the env var isn't already set.
 if [ -z "$KINDD_MCP_AUTH_TOKEN" ]; then
     echo "KINDD_MCP_AUTH_TOKEN not set directly; fetching from AWS Secrets Manager..."
-    export KINDD_MCP_AUTH_TOKEN=$(python3 -c "
+    KINDD_MCP_AUTH_TOKEN=$(python3 -c "
 import boto3
 client = boto3.client('secretsmanager', region_name='${AWS_REGION:-us-west-2}')
 print(client.get_secret_value(SecretId='kindd/prod/mcp-auth-token')['SecretString'])
 ")
+    export KINDD_MCP_AUTH_TOKEN
 fi
+: "${KINDD_MCP_AUTH_TOKEN:?MCP authentication token is required}"
 
 echo "Starting kindd_mcp server on port ${PORT:-8800}..."
 exec uvicorn kindd_mcp.server:app --host 0.0.0.0 --port "${PORT:-8800}"

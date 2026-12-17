@@ -47,16 +47,16 @@ from this secret at startup via `maplocation/docker-entrypoint.sh`.
 
 ```bash
 EB_ENVIRONMENT=chla-api-docker2
-EB_APPLICATION=maplocation
+EB_APPLICATION=chla-api
 AWS_REGION=us-west-2
 BACKEND_URL=https://api.kinddhelp.com
 ```
 
 **EB Environment Info:**
 
-- Environment: `chla-api-docker2` (current active environment)
-- CNAME: chla-api-docker2.eba-9aiqcppx.us-west-2.elasticbeanstalk.com
-- Platform: Python 3.12 on Amazon Linux 2023
+- Environment: `chla-api-docker2`
+- Routing: [shared Application Load Balancer](SHARED_ALB.md)
+- Platform: Docker on Amazon Linux 2023
 
 ### Frontend (S3 + CloudFront)
 
@@ -257,7 +257,7 @@ eb deploy chla-api-docker2 --region us-west-2 --profile personal
 
 - `kinddhelp.com` → CloudFront (Alias)
 - `www.kinddhelp.com` → CloudFront (Alias)
-- `api.kinddhelp.com` → chla-api-docker2.eba-9aiqcppx.us-west-2.elasticbeanstalk.com (CNAME)
+- `api.kinddhelp.com` → shared ALB → `chla-api-docker2`
 
 ---
 
@@ -265,7 +265,7 @@ eb deploy chla-api-docker2 --region us-west-2 --profile personal
 
 ### Backend Certificate
 
-- ARN: `arn:aws:acm:us-west-2:453324135535:certificate/38d0e387-737d-4c48-9760-71de6f9cf9d6`
+- Listener: HTTPS on port 443 of the shared ALB
 - Domain: `api.kinddhelp.com`
 - Validation: DNS (automatic via Route53)
 
@@ -317,7 +317,7 @@ aws rds describe-db-instances \
 
 ```bash
 nslookup api.kinddhelp.com
-# Should resolve to: chla-api-docker2.eba-9aiqcppx.us-west-2.elasticbeanstalk.com
+# Compare the returned addresses with the shared ALB.
 ```
 
 ---
