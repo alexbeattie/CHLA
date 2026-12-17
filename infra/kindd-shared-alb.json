@@ -1,0 +1,150 @@
+{
+  "AWSTemplateFormatVersion": "2010-09-09",
+  "Description": "Shared HTTPS entry for KiNDD API and MCP. Elastic Beanstalk owns target groups.",
+  "Parameters": {
+    "Vpc": {
+      "Type": "AWS::EC2::VPC::Id"
+    },
+    "Subnets": {
+      "Type": "List<AWS::EC2::Subnet::Id>"
+    },
+    "ApiCertificate": {
+      "Type": "String"
+    },
+    "McpCertificate": {
+      "Type": "String"
+    }
+  },
+  "Resources": {
+    "BalancerGroup": {
+      "Type": "AWS::EC2::SecurityGroup",
+      "Properties": {
+        "VpcId": {
+          "Ref": "Vpc"
+        },
+        "GroupDescription": "KiNDD web traffic to shared application load balancer",
+        "SecurityGroupIngress": [
+          {
+            "IpProtocol": "tcp",
+            "FromPort": 80,
+            "ToPort": 80,
+            "CidrIp": "0.0.0.0/0"
+          },
+          {
+            "IpProtocol": "tcp",
+            "FromPort": 443,
+            "ToPort": 443,
+            "CidrIp": "0.0.0.0/0"
+          }
+        ]
+      }
+    },
+    "Balancer": {
+      "Type": "AWS::ElasticLoadBalancingV2::LoadBalancer",
+      "Properties": {
+        "Name": "kindd-shared",
+        "Scheme": "internet-facing",
+        "Type": "application",
+        "SecurityGroups": [
+          {
+            "Ref": "BalancerGroup"
+          }
+        ],
+        "Subnets": {
+          "Ref": "Subnets"
+        },
+        "LoadBalancerAttributes": [
+          {
+            "Key": "idle_timeout.timeout_seconds",
+            "Value": "300"
+          }
+        ]
+      }
+    },
+    "Listener80": {
+      "Type": "AWS::ElasticLoadBalancingV2::Listener",
+      "Properties": {
+        "DefaultActions": [
+          {
+            "Type": "fixed-response",
+            "FixedResponseConfig": {
+              "StatusCode": "404",
+              "ContentType": "text/plain",
+              "MessageBody": "Unknown host"
+            }
+          }
+        ],
+        "LoadBalancerArn": {
+          "Ref": "Balancer"
+        },
+        "Protocol": "HTTP",
+        "Port": 80
+      }
+    },
+    "Listener443": {
+      "Type": "AWS::ElasticLoadBalancingV2::Listener",
+      "Properties": {
+        "DefaultActions": [
+          {
+            "Type": "fixed-response",
+            "FixedResponseConfig": {
+              "StatusCode": "404",
+              "ContentType": "text/plain",
+              "MessageBody": "Unknown host"
+            }
+          }
+        ],
+        "LoadBalancerArn": {
+          "Ref": "Balancer"
+        },
+        "Protocol": "HTTPS",
+        "Port": 443,
+        "Certificates": [
+          {
+            "CertificateArn": {
+              "Ref": "ApiCertificate"
+            }
+          }
+        ],
+        "SslPolicy": "ELBSecurityPolicy-TLS13-1-2-2021-06"
+      }
+    },
+    "McpCertificateBinding": {
+      "Type": "AWS::ElasticLoadBalancingV2::ListenerCertificate",
+      "Properties": {
+        "ListenerArn": {
+          "Ref": "Listener443"
+        },
+        "Certificates": [
+          {
+            "CertificateArn": {
+              "Ref": "McpCertificate"
+            }
+          }
+        ]
+      }
+    }
+  },
+  "Outputs": {
+    "Balancer": {
+      "Value": {
+        "Ref": "Balancer"
+      }
+    },
+    "BalancerGroup": {
+      "Value": {
+        "Ref": "BalancerGroup"
+      }
+    },
+    "Listener80": {
+      "Value": {
+        "Ref": "Listener80"
+      }
+    },
+    "Listener443": {
+      "Value": {
+        "Ref": "Listener443"
+      }
+    }
+  }
+}

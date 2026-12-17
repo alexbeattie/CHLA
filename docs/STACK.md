@@ -30,7 +30,7 @@
 - **Hosting**: AWS Elastic Beanstalk
 - **Environment**: chla-api-docker2
 - **URL**: <https://api.kinddhelp.com>
-- **SSL Certificate**: arn:aws:acm:us-west-2:795519544722:certificate/77514a62-6636-4fdb-8360-863aa711859e
+- **TLS**: [shared Application Load Balancer](SHARED_ALB.md)
 
 ### Database
 
@@ -221,7 +221,7 @@ aws cloudfront get-distribution --id E2W6EECHUV4LMM --profile personal
 - **Production Frontend**: <https://kinddhelp.com>
 - **Production API**: <https://api.kinddhelp.com>
 - **S3 Direct**: <http://kinddhelp-frontend-1755148345.s3-website-us-west-2.amazonaws.com>
-- **EB Direct**: <https://chla-api-docker2.eba-9aiqcppx.us-west-2.elasticbeanstalk.com>
+- **MCP**: <https://mcp.kinddhelp.org>
 
 ### AWS Resources
 

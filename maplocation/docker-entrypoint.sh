@@ -24,22 +24,28 @@ export DJANGO_SECRET_KEY=$(aws secretsmanager get-secret-value \
 
 echo "Secrets fetched."
 
-echo "Fixing migration history if needed..."
-python manage.py fix_migrations || echo "Migration fix skipped or failed"
+# A parallel environment for the same release shares the live database.
+if [ -f /app/.verify-schema-only ] || [ "${KINDD_VERIFY_SCHEMA_ONLY:-0}" = 1 ]; then
+    python manage.py migrate --check
+    python manage.py collectstatic --noinput --clear
+else
+    echo "Fixing migration history if needed..."
+    python manage.py fix_migrations || echo "Migration fix skipped or failed"
 
-echo "Running database migrations..."
-python manage.py migrate --noinput
+    echo "Running database migrations..."
+    python manage.py migrate --noinput
 
-echo "Collecting static files..."
-python manage.py collectstatic --noinput --clear
+    echo "Collecting static files..."
+    python manage.py collectstatic --noinput --clear
 
-echo "Populating regional center ZIP codes..."
-python manage.py populate_san_gabriel_zips || echo "San Gabriel ZIP population failed or skipped"
-python manage.py populate_pasadena_zips || echo "Pasadena ZIP population failed or skipped"
+    echo "Populating regional center ZIP codes..."
+    python manage.py populate_san_gabriel_zips || echo "San Gabriel ZIP population failed or skipped"
+    python manage.py populate_pasadena_zips || echo "Pasadena ZIP population failed or skipped"
 
-echo "Importing provider data..."
-python manage.py import_regional_center_providers --file "data/Pasadena Provider List.xlsx" --area "Pasadena" || echo "Pasadena import failed or skipped"
-python manage.py import_regional_center_providers --file "data/San Gabriel Pomona Provider List.xlsx" --regional-center "San Gabriel" || echo "San Gabriel import failed or skipped"
+    echo "Importing provider data..."
+    python manage.py import_regional_center_providers --file "data/Pasadena Provider List.xlsx" --area "Pasadena" || echo "Pasadena import failed or skipped"
+    python manage.py import_regional_center_providers --file "data/San Gabriel Pomona Provider List.xlsx" --regional-center "San Gabriel" || echo "San Gabriel import failed or skipped"
+fi
 
 echo "Starting Gunicorn..."
 # --preload: Load app before forking workers (shares code, establishes DB connections early)
