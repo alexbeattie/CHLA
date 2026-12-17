@@ -1178,7 +1178,7 @@ struct RCDetailData {
                 Angeles County. We provide comprehensive services to support \
                 independence, inclusion, and quality of life.
                 """,
-            address: "1000 S. Fremont Ave., Alhambra, CA 91803",
+            address: "1000 South Fremont Avenue, Alhambra, CA 91803",
             providerCount: 312,
             residentsServed: "42,000+",
             services: [
@@ -1215,7 +1215,7 @@ struct RCDetailData {
                 Valleys. We support individuals to live, work, and \
                 participate fully in their communities.
                 """,
-            address: "15400 Sherman Way, Suite 170, Van Nuys, CA 91406",
+            address: "9200 Oakdale Avenue, Suite 100, Chatsworth, CA 91311",
             providerCount: 428,
             residentsServed: "52,000+",
             services: [
@@ -1296,7 +1296,7 @@ struct RCDetailData {
                 families through quality services that promote independence \
                 and community participation.
                 """,
-            address: "3303 Wilshire Blvd., Suite 700, Los Angeles, CA 90010",
+            address: "3303 Wilshire Boulevard, First Floor, Los Angeles, CA 90010-1710",
             providerCount: 356,
             residentsServed: "35,000+",
             services: [
@@ -1339,7 +1339,7 @@ struct RCDetailData {
                 individuals to achieve their full potential through \
                 person-centered services.
                 """,
-            address: "21231 Hawthorne Blvd., Torrance, CA 90503",
+            address: "21309 Hawthorne Boulevard, Torrance, CA 90503",
             providerCount: 267,
             residentsServed: "31,000+",
             services: [
