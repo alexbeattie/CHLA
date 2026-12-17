@@ -108,7 +108,7 @@ class RegionalCentersContentTest {
 
         composeRule.onNodeWithTag("regions_center_detail").assertExists()
         composeRule.onAllNodesWithText("Westside Regional Center").assertCountEquals(2)
-        composeRule.onNodeWithText("5901 Green Valley Circle, Culver City, CA 90230").assertExists()
+        composeRule.onNodeWithText("777 S. Aviation Boulevard, Suite 105, El Segundo, CA 90245").assertExists()
         composeRule.onNodeWithText("(310) 258-4000").assertExists()
         composeRule.onNodeWithText("westside.org").assertExists()
         composeRule.onNode(
@@ -277,7 +277,7 @@ class RegionalCentersContentTest {
     )
 
     private fun centers(): List<RegionalCenter> = listOf(
-        center(1, "Westside Regional Center", "5901 Green Valley Circle", "Culver City", "90230", "3102584000", "westside.org"),
+        center(1, "Westside Regional Center", "777 S. Aviation Boulevard", "El Segundo", "90245", "3102584000", "westside.org").copy(suite = "105"),
         center(2, "Harbor Regional Center"),
         center(3, "South Central Los Angeles Regional Center"),
         center(4, "Eastern Los Angeles Regional Center"),

@@ -76,6 +76,17 @@ describe('existing map regional center scope', () => {
     expect(map.renderedNames()).toHaveLength(7);
     for (const center of scope.scopeCenters.value) expect(center.color).toBe(LA_REGIONAL_CENTERS[center.name].color);
   });
+  it('uses the El Segundo Westside office for the card and marker', async () => {
+    const { scope } = await loaded();
+    const westside = scope.scopeCenters.value.find(center => center.abbreviation === 'WRC');
+    expect(westside).toMatchObject({
+      address: '777 S. Aviation Boulevard, Suite 105',
+      city: 'El Segundo',
+      zip_code: '90245',
+      phone: '(310) 258-4000',
+      coordinates: { lat: 33.9060162, lng: -118.3791268 },
+    });
+  });
   it('retries pending source data on idle, renders all 21, and preserves the fit', async () => {
     const { scope, map } = await loaded();
     expect(map.ready).toBe(false);

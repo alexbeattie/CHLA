@@ -80,7 +80,7 @@ CENTERS = [
     {"name": "South Central Los Angeles Regional Center", "acronym": "SCLARC", "color": "#f44336", "slug": "south-central-la",
      "office": ("Main", "2500 South Western Avenue", "Los Angeles", "90018", "(213) 744-7000", "www.sclarc.org", 34.032682, -118.308972)},
     {"name": "Westside Regional Center", "acronym": "WRC", "color": "#e91e63", "slug": "westside",
-     "office": ("Main", "5901 Green Valley Circle, Ste. 320", "Culver City", "90230", "(310) 258-4000", "www.westsiderc.org", 33.983957, -118.392)},
+     "office": ("Main", "777 S. Aviation Boulevard, Suite 105", "El Segundo", "90245", "(310) 258-4000", "www.westsiderc.org", 33.9060162, -118.3791268)},
 ]
 
 COUNTY_TOLERANCE = 0.004
