@@ -244,6 +244,11 @@
     "learnMore": "Learn More"
   },
   "faq": {
+    "sensoryOutingsTitle": "Sensory-friendly outings",
+    "broadTitle": "The Broad",
+    "broadAddress": "221 S. Grand Ave., Los Angeles, CA 90012",
+    "broadAccessibility": "The Broad offers a quiet room and a limited number of sensory kits. Its free Sensory Morning requires a reservation. The optional Infinity Mirrored Room contains flashing lights.",
+    "broadAccessibilityLink": "Check dates and accessibility details at The Broad",
     "title": "Frequently Asked Questions",
     "subtitle": "Everything you need to know about ABA therapy, Regional Centers, and finding resources in Los Angeles County",
     "abaTherapyBasics": "ABA Therapy Basics",
