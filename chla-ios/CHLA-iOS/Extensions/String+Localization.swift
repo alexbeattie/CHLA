@@ -84,6 +84,7 @@ enum L10n {
             return String(format: key.localized, count)
         }
         static var clearSearch: String { "resources.clearSearch".localized }
+        static var searchSuggestions: String { "resources.searchSuggestions".localized }
         static var popularSearches: String { "resources.popularSearches".localized }
         static var sortBy: String { "resources.sortBy".localized }
         static var distance: String { "resources.distance".localized }
@@ -107,6 +108,7 @@ enum L10n {
     enum RC {
         static var title: String { "rc.title".localized }
         static var laCounty: String { "rc.laCounty".localized }
+        static var searchPrompt: String { "rc.searchPrompt".localized }
         static var findByZip: String { "rc.findByZip".localized }
         static var viewOnMap: String { "rc.viewOnMap".localized }
         static var contact: String { "rc.contact".localized }

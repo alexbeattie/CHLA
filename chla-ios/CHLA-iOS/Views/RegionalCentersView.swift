@@ -117,7 +117,11 @@ struct RegionalCentersView: View {
             }
         }
         .listStyle(.insetGrouped)
-        .searchable(text: $searchText, prompt: "Search centers")
+        .directorySearch {
+            InlineDirectorySearch(text: $searchText, prompt: L10n.RC.searchPrompt)
+        } mobile: { content in
+            content.searchable(text: $searchText, prompt: "Search centers")
+        }
         .sheet(item: $selectedCenter) { center in
             RegionalCenterDetailSheet(center: center)
                 .presentationDetents([.large])
