@@ -607,31 +607,43 @@ class ProviderV2(models.Model):
             )
         ]
 
-    @classmethod
-    def find_nearest(cls, latitude, longitude, radius_miles=10, limit=20):
-        """Find providers within radius of given coordinates using PostGIS"""
-        from django.contrib.gis.geos import Point
-        from django.contrib.gis.measure import Distance as D
+    @staticmethod
+    def within_radius(queryset, latitude, longitude, radius_miles):
+        """Keep prior filters and order by geodesic distance before limiting."""
         from django.contrib.gis.db.models.functions import Distance as DistanceFunc
+        from django.db.models.functions import Coalesce
+        from django.db.models.expressions import RawSQL
+
+        if not (-90 <= latitude <= 90 and -180 <= longitude <= 180):
+            raise ValueError("Coordinates out of range")
+        if not math.isfinite(radius_miles) or radius_miles <= 0:
+            raise ValueError("Radius must be positive and finite")
 
         point = Point(longitude, latitude, srid=4326)
-        radius = D(mi=radius_miles)
-
-        # Use PostGIS spatial query with distance annotation
-        results = (
-            cls.objects.filter(
-                location__isnull=False, location__dwithin=(point, radius)
-            )
-            .annotate(distance=DistanceFunc("location", point))
-            .order_by("distance")[:limit]
+        # Bulk imports can bypass save() and leave only decimal coordinates.
+        fallback = RawSQL(
+            "CASE WHEN latitude BETWEEN -90 AND 90 AND longitude BETWEEN -180 AND 180 "
+            "AND (latitude <> 0 OR longitude <> 0) THEN "
+            "ST_SetSRID(ST_MakePoint(longitude, latitude), 4326)::geography END",
+            [],
+            output_field=gis_models.PointField(geography=True, srid=4326),
+        )
+        return (
+            queryset.alias(search_point=Coalesce("location", fallback))
+            .filter(search_point__dwithin=(point, Distance(mi=radius_miles)))
+            .annotate(distance=DistanceFunc("search_point", point))
+            .order_by("distance", "pk")
         )
 
-        # Convert distance to miles for backward compatibility
+    @classmethod
+    def find_nearest(cls, latitude, longitude, radius_miles=10, limit=20):
+        """Return the nearest providers with numeric distances in miles."""
+        if limit < 1:
+            raise ValueError("Limit must be positive")
+        results = list(cls.within_radius(cls.objects.all(), latitude, longitude, radius_miles)[:limit])
         for provider in results:
-            if provider.distance:
-                provider.distance = provider.distance.mi
-
-        return list(results)
+            provider.distance = provider.distance.mi
+        return results
 
     @classmethod
     def geocode_and_search(cls, address_or_zip, radius_miles=10, limit=20):

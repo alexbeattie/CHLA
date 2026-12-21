@@ -698,6 +698,7 @@ import mapboxgl from "mapbox-gl";
 import FundingInfoPanel from "@/components/FundingInfoPanel.vue";
 import OnboardingFlow from "@/components/OnboardingFlow.vue";
 import { authService } from "@/services/auth.js";
+import { parseZipBoundaries } from "@/utils/map/zipBoundaries";
 import { getApiRoot } from "@/utils/api.js";
 import {
   getLACountyBounds,
@@ -724,7 +725,7 @@ import {
 } from "@/utils/validation.js";
 import { sampleProviders } from "@/utils/sampleData.js";
 import { hslToHex, stringToColor } from "@/utils/colors.js";
-import { geocodeAddress } from "@/utils/map/geocoding";
+import { geocodeAddress, geocodeZipCode } from "@/utils/map/geocoding";
 import {
   DIAGNOSIS_OPTIONS,
   THERAPY_OPTIONS,
@@ -794,11 +795,11 @@ import {
 
 const USE_LOCAL_DATA_ONLY = false;
 
-// Static asset URL for LA ZIP codes GeoJSON
-const LA_ZIP_CODES_URL = new URL(
-  "../assets/all-zip-codes-los-angeles.geojson",
-  import.meta.url
-).href;
+const zipAssets = import.meta.glob("../assets/all-zip-codes-los-angeles.geojson", {
+  query: "?url",
+  import: "default",
+  eager: true,
+});
 
 export default {
   name: "MapView",
@@ -1287,7 +1288,9 @@ export default {
             this.filterOptions.acceptsRegionalCenter = false;
             this.providerStore.regionalCenterInfo = null;
             this.userRegionalCenter = null;
-            const coords = await this.geocodeTextToCoords(`${nearbyZip}, CA`);
+            const coords =
+              (this.mapboxAccessToken && await geocodeZipCode(nearbyZip, this.mapboxAccessToken)) ||
+              await this.geocodeTextToCoords(`${nearbyZip}, CA`);
             if (coords) {
               this.userLocation.latitude = coords.lat;
               this.userLocation.longitude = coords.lng;
@@ -2541,83 +2544,23 @@ export default {
         }
       }
     },
-    // Detect which property key in the ZIP GeoJSON holds the 5-digit ZIP code
-    async detectLaZipPropertyKey() {
-      if (this.laZipPropertyKey) return this.laZipPropertyKey;
-
-      const candidateKeys = [
-        "zip",
-        "zipcode",
-        "ZIP",
-        "ZIP_CODE",
-        "ZIPCODE",
-        "ZCTA5CE10",
-        "ZCTA5CE",
-        "ZCTA5",
-        "GEOID10",
-        "GEOID",
-        "POSTAL",
-        "POSTCODE",
-        "POSTALCODE",
-        "NAME",
-        "Name",
-        "name",
-      ];
-
-      const isZip = (v) => typeof v === "string" && /^\d{5}$/.test(v.trim());
-
-      try {
-        // Try rendered features first (requires layer to exist)
-        const rendered = this.map
-          ? this.map.queryRenderedFeatures({ layers: ["la-zip-codes-fill"] })
-          : [];
-        const sample = (rendered || []).slice(0, 100);
-        for (const key of candidateKeys) {
-          const ok =
-            sample.length > 0 &&
-            sample.every((f) => {
-              const val = f?.properties?.[key];
-              if (val === undefined || val === null) return true;
-              return isZip(String(val).padStart(5, "0"));
-            });
-          if (ok) {
-            this.laZipPropertyKey = key;
-            console.log(
-              "Detected ZIP property key from rendered features:",
-              key
-            );
-            return key;
-          }
+    async loadZipBoundaries() {
+      if (this.coloredZipsData) return this.coloredZipsData;
+      const url = Object.values(zipAssets)[0];
+      // Some installations supply the optional overlay through the API.
+      for (const source of [url, `${getApiRoot()}/api/la-zip-codes/`].filter(Boolean)) {
+        try {
+          const response = await fetch(source);
+          if (!response.ok) continue;
+          this.coloredZipsData = parseZipBoundaries(await response.json());
+          return this.coloredZipsData;
+        } catch {
+          // A static host can return its HTML shell for a missing asset.
+          continue;
         }
-      } catch {}
-
-      try {
-        // Fallback: fetch a bit of the GeoJSON and inspect
-        const res = await fetch(LA_ZIP_CODES_URL);
-        const geo = await res.json();
-        const feats = geo && geo.features ? geo.features.slice(0, 200) : [];
-        for (const key of candidateKeys) {
-          const ok =
-            feats.length > 0 &&
-            feats.every((f) => {
-              const val = f?.properties?.[key];
-              if (val === undefined || val === null) return true;
-              return isZip(String(val).padStart(5, "0"));
-            });
-          if (ok) {
-            this.laZipPropertyKey = key;
-            console.log("Detected ZIP property key from source JSON:", key);
-            return key;
-          }
-        }
-      } catch (e) {
-        console.warn("Could not fetch ZIP GeoJSON to detect key:", e);
       }
-
-      // Default to common Census key
-      this.laZipPropertyKey = "ZCTA5CE10";
-      console.warn("Falling back to default ZIP key:", this.laZipPropertyKey);
-      return this.laZipPropertyKey;
+      console.warn("ZIP overlay unavailable. Generate the Census ZCTA asset before building.");
+      return null;
     },
 
     // Convenience: fetch LA County geometry and show colored ZIPs immediately
@@ -2691,52 +2634,7 @@ export default {
             map[String(z).padStart(5, "0")] = name;
           }
         }
-        // Spatial fallback for any ZIP missing in the lists: nearest center by centroid
-        try {
-          const rcCenters = (data.features || [])
-            .filter((f) => f?.properties?.name)
-            .map((f) => ({
-              name: f.properties.name,
-              // quick centroid from bbox/geometry: use first coordinate as proxy
-              lng: Array.isArray(f?.geometry?.coordinates)
-                ? f.geometry.coordinates[0]?.[0]?.[0]?.[0] ?? null
-                : null,
-              lat: Array.isArray(f?.geometry?.coordinates)
-                ? f.geometry.coordinates[0]?.[0]?.[0]?.[1] ?? null
-                : null,
-            }))
-            .filter((c) => c.lat !== null && c.lng !== null);
-          const dist2 = (a, b) => {
-            const dx = (a.lng || 0) - (b.lng || 0);
-            const dy = (a.lat || 0) - (b.lat || 0);
-            return dx * dx + dy * dy;
-          };
-          // Build a rough centroid lookup for ZIPs by reading a small sample from GeoJSON
-          try {
-            const res = await fetch(LA_ZIP_CODES_URL);
-            const geo = await res.json();
-            const zipKey = await this.detectLaZipPropertyKey();
-            for (const f of geo.features || []) {
-              const zip = String(f?.properties?.[zipKey] || "").padStart(
-                5,
-                "0"
-              );
-              if (map[zip]) continue;
-              const coord = Array.isArray(f?.geometry?.coordinates)
-                ? f.geometry.coordinates[0]?.[0]?.[0]
-                : null;
-              if (!coord) continue;
-              const pt = { lng: coord[0], lat: coord[1] };
-              let best = null;
-              for (const c of rcCenters) {
-                const d = dist2(c, pt);
-                if (!best || d < best.d) best = { name: c.name, d };
-              }
-              if (best) map[zip] = best.name;
-            }
-          } catch (_) {}
-        } catch (_) {}
-
+        // Only the service-area API can assign a ZIP to a center.
         this.zipToCenter = map;
         console.log(
           `Loaded ZIP→Center map entries: ${Object.keys(map).length}`
@@ -2747,30 +2645,8 @@ export default {
     // Add a single colored ZIP layer inside LA County, coloring each ZIP differently
     async addColoredLAZipsLayer(laCounty) {
       try {
-        // Load and colorize the ZIP GeoJSON
-        let geo = this.coloredZipsData;
-        if (!geo) {
-          try {
-            const res = await fetch(LA_ZIP_CODES_URL);
-            geo = await res.json();
-            this.coloredZipsData = geo;
-          } catch (e) {
-            console.warn(
-              "Local ZIP GeoJSON load failed; trying backend /api/la-zip-codes/",
-              e
-            );
-            const res2 = await fetch(`${getApiRoot()}/api/la-zip-codes/`);
-            if (res2.ok) {
-              geo = await res2.json();
-              this.coloredZipsData = geo;
-            } else {
-              throw new Error(
-                "Failed to load ZIP GeoJSON from both local asset and backend"
-              );
-            }
-          }
-        }
-        const zipKey = await this.detectLaZipPropertyKey();
+        const geo = await this.loadZipBoundaries();
+        if (!geo) return;
 
         // Ensure we have ZIP → Regional Center mapping
         await this.ensureZipToCenterMap();
@@ -2779,8 +2655,7 @@ export default {
         const colorized = {
           type: "FeatureCollection",
           features: (geo.features || []).map((f) => {
-            const raw = f?.properties?.[zipKey];
-            const zip = String(raw || "").padStart(5, "0");
+            const zip = f.properties._zipId;
             const rcName = this.zipToCenter[zip] || null;
             let color = getRegionalCenterColor(rcName);
             // If no regional center color, use fallback ZIP-hash color
@@ -4133,7 +4008,6 @@ export default {
       const mapboxToken = import.meta.env.VITE_MAPBOX_TOKEN || "";
       mapboxgl.accessToken = mapboxToken;
 
-      console.log("Mapbox token:", mapboxToken.substring(0, 20) + "...");
       console.log(
         `Initializing map at: ${this.userLocation.latitude}, ${this.userLocation.longitude}`
       );
@@ -5177,14 +5051,10 @@ export default {
           return;
         }
 
-        // Clean up any existing layers/sources first
+        const data = await this.loadZipBoundaries();
+        if (!data) return;
         this.removeLAZipCodesFromMap();
-
-        // Add source from static asset URL
-        this.map.addSource("la-zip-codes", {
-          type: "geojson",
-          data: LA_ZIP_CODES_URL,
-        });
+        this.map.addSource("la-zip-codes", { type: "geojson", data });
 
         // Filled polygons
         this.map.addLayer({
@@ -5219,19 +5089,7 @@ export default {
         this.map.on("click", "la-zip-codes-fill", (e) => {
           const feature = e.features && e.features[0];
           if (!feature) return;
-          const props = feature.properties || {};
-          const possibleKeys = [
-            "zip",
-            "zipcode",
-            "ZIP",
-            "ZIP_CODE",
-            "ZCTA5CE10",
-            "ZCTA5CE",
-            "name",
-            "Name",
-          ];
-          const zipValue = possibleKeys.find((k) => props[k] !== undefined);
-          const zipText = zipValue ? props[zipValue] : "ZIP code";
+          const zipText = feature.properties._zipId;
           new mapboxgl.Popup({ closeOnClick: true })
             .setLngLat(e.lngLat)
             .setHTML(

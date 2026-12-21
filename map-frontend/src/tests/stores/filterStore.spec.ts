@@ -17,7 +17,7 @@ describe('filterStore', () => {
       const store = useFilterStore();
 
       expect(store.filterOptions.acceptsInsurance).toBe(false);
-      expect(store.filterOptions.acceptsRegionalCenter).toBe(false);
+      expect(store.filterOptions).not.toHaveProperty('acceptsRegionalCenter');
       expect(store.filterOptions.acceptsPrivatePay).toBe(false);
       expect(store.filterOptions.matchesAge).toBe(false);
       expect(store.filterOptions.matchesDiagnosis).toBe(false);
@@ -72,19 +72,13 @@ describe('filterStore', () => {
       // Enable acceptsInsurance
       store.toggleFilter('acceptsInsurance');
       expect(store.filterOptions.acceptsInsurance).toBe(true);
-      expect(store.filterOptions.acceptsRegionalCenter).toBe(false);
+      expect(store.filterOptions).not.toHaveProperty('acceptsRegionalCenter');
       expect(store.filterOptions.acceptsPrivatePay).toBe(false);
 
-      // Enable acceptsRegionalCenter (should disable acceptsInsurance)
-      store.toggleFilter('acceptsRegionalCenter');
-      expect(store.filterOptions.acceptsInsurance).toBe(false);
-      expect(store.filterOptions.acceptsRegionalCenter).toBe(true);
-      expect(store.filterOptions.acceptsPrivatePay).toBe(false);
-
-      // Enable acceptsPrivatePay (should disable acceptsRegionalCenter)
+      // Private pay replaces generic insurance.
       store.toggleFilter('acceptsPrivatePay');
       expect(store.filterOptions.acceptsInsurance).toBe(false);
-      expect(store.filterOptions.acceptsRegionalCenter).toBe(false);
+      expect(store.filterOptions).not.toHaveProperty('acceptsRegionalCenter');
       expect(store.filterOptions.acceptsPrivatePay).toBe(true);
     });
 
@@ -220,14 +214,14 @@ describe('filterStore', () => {
   });
 
   describe('applyOnboardingFilters', () => {
-    it('should enable Regional Center filter for regional center insurance', () => {
+    it('should treat legacy regional center input as generic insurance', () => {
       const store = useFilterStore();
 
       store.updateUserData({ insurance: 'Regional Center' });
       store.applyOnboardingFilters();
 
-      expect(store.filterOptions.acceptsRegionalCenter).toBe(true);
-      expect(store.filterOptions.acceptsInsurance).toBe(false);
+      expect(store.filterOptions.acceptsInsurance).toBe(true);
+      expect(store.filterOptions).not.toHaveProperty('acceptsRegionalCenter');
       expect(store.filterOptions.acceptsPrivatePay).toBe(false);
     });
 
@@ -239,7 +233,7 @@ describe('filterStore', () => {
 
       expect(store.filterOptions.acceptsPrivatePay).toBe(true);
       expect(store.filterOptions.acceptsInsurance).toBe(false);
-      expect(store.filterOptions.acceptsRegionalCenter).toBe(false);
+      expect(store.filterOptions).not.toHaveProperty('acceptsRegionalCenter');
     });
 
     it('should enable insurance filter for other insurance types', () => {
@@ -249,7 +243,7 @@ describe('filterStore', () => {
       store.applyOnboardingFilters();
 
       expect(store.filterOptions.acceptsInsurance).toBe(true);
-      expect(store.filterOptions.acceptsRegionalCenter).toBe(false);
+      expect(store.filterOptions).not.toHaveProperty('acceptsRegionalCenter');
       expect(store.filterOptions.acceptsPrivatePay).toBe(false);
     });
 
@@ -292,7 +286,7 @@ describe('filterStore', () => {
 
       store.applyOnboardingFilters();
 
-      expect(store.filterOptions.acceptsRegionalCenter).toBe(true);
+      expect(store.filterOptions.acceptsInsurance).toBe(true);
       expect(store.filterOptions.matchesAge).toBe(true);
       expect(store.filterOptions.matchesDiagnosis).toBe(true);
       expect(store.filterOptions.matchesTherapy).toBe(true);
@@ -317,13 +311,11 @@ describe('filterStore', () => {
       expect(params.insurance).toBe('insurance');
     });
 
-    it('should build params for regional center filter', () => {
+    it('builds multi-select carrier parameters separately from legacy toggles', () => {
       const store = useFilterStore();
-
-      store.toggleFilter('acceptsRegionalCenter');
-
-      const params = store.buildFilterParams();
-      expect(params.insurance).toBe('regional center');
+      store.toggleInsuranceType('Medi-Cal');
+      store.toggleInsuranceType('Private Insurance');
+      expect(store.buildFilterParams()).toEqual({ insuranceTypes: ['Medi-Cal', 'Private Insurance'] });
     });
 
     it('should build params for private pay filter', () => {
@@ -383,13 +375,13 @@ describe('filterStore', () => {
         therapy: 'ABA'
       });
 
-      store.toggleFilter('acceptsRegionalCenter');
+      store.toggleFilter('acceptsPrivatePay');
       store.toggleFilter('matchesAge');
       store.toggleFilter('matchesDiagnosis');
       store.toggleFilter('matchesTherapy');
 
       const params = store.buildFilterParams();
-      expect(params.insurance).toBe('regional center');
+      expect(params.insurance).toBe('private pay');
       expect(params.age).toBe('3-5');
       expect(params.diagnosis).toBe('Autism');
       expect(params.therapy).toBe('ABA');
@@ -401,7 +393,7 @@ describe('filterStore', () => {
       const store = useFilterStore();
 
       // Set some filters
-      store.toggleFilter('acceptsRegionalCenter');
+      store.toggleFilter('acceptsPrivatePay');
       store.toggleFilter('matchesAge');
       store.toggleFilter('matchesDiagnosis');
 
@@ -409,7 +401,7 @@ describe('filterStore', () => {
       store.resetFilters();
 
       expect(store.filterOptions.acceptsInsurance).toBe(false);
-      expect(store.filterOptions.acceptsRegionalCenter).toBe(false);
+      expect(store.filterOptions).not.toHaveProperty('acceptsRegionalCenter');
       expect(store.filterOptions.acceptsPrivatePay).toBe(false);
       expect(store.filterOptions.matchesAge).toBe(false);
       expect(store.filterOptions.matchesDiagnosis).toBe(false);
@@ -473,7 +465,7 @@ describe('filterStore', () => {
         age: '3-5',
         diagnosis: 'Autism'
       });
-      store.toggleFilter('acceptsRegionalCenter');
+      store.toggleFilter('acceptsPrivatePay');
       store.toggleFilter('matchesAge');
       store.toggleFilter('matchesDiagnosis');
 
@@ -481,7 +473,7 @@ describe('filterStore', () => {
       store.clearAll();
 
       // Verify filters cleared
-      expect(store.filterOptions.acceptsRegionalCenter).toBe(false);
+      expect(store.filterOptions).not.toHaveProperty('acceptsRegionalCenter');
       expect(store.filterOptions.matchesAge).toBe(false);
       expect(store.filterOptions.matchesDiagnosis).toBe(false);
 
@@ -504,7 +496,7 @@ describe('filterStore', () => {
       store.resetFilters();
       expect(store.hasActiveFilters).toBe(false);
 
-      store.toggleFilter('acceptsRegionalCenter');
+      store.toggleFilter('acceptsPrivatePay');
       expect(store.hasActiveFilters).toBe(true);
     });
 
@@ -519,7 +511,7 @@ describe('filterStore', () => {
       store.toggleFilter('matchesDiagnosis');
       expect(store.activeFilterCount).toBe(2);
 
-      store.toggleFilter('acceptsRegionalCenter');
+      store.toggleFilter('acceptsPrivatePay');
       expect(store.activeFilterCount).toBe(3);
 
       store.resetFilters();
@@ -546,13 +538,13 @@ describe('filterStore', () => {
 
       expect(store.filterParams).toEqual({});
 
-      store.toggleFilter('acceptsRegionalCenter');
-      expect(store.filterParams.insurance).toBe('regional center');
+      store.toggleFilter('acceptsPrivatePay');
+      expect(store.filterParams.insurance).toBe('private pay');
 
       store.updateUserData({ age: '3-5' });
       store.toggleFilter('matchesAge');
       expect(store.filterParams.age).toBe('3-5');
-      expect(store.filterParams.insurance).toBe('regional center');
+      expect(store.filterParams.insurance).toBe('private pay');
 
       store.resetFilters();
       expect(store.filterParams).toEqual({});
@@ -563,19 +555,19 @@ describe('filterStore', () => {
     it('should handle case-insensitive insurance matching', () => {
       const store = useFilterStore();
 
-      store.updateUserData({ insurance: 'REGIONAL CENTER' });
+      store.updateUserData({ insurance: 'PRIVATE PAY' });
       store.applyOnboardingFilters();
 
-      expect(store.filterOptions.acceptsRegionalCenter).toBe(true);
+      expect(store.filterOptions.acceptsPrivatePay).toBe(true);
     });
 
     it('should handle partial insurance name matching', () => {
       const store = useFilterStore();
 
-      store.updateUserData({ insurance: 'Regional Center of Orange County' });
+      store.updateUserData({ insurance: 'Private Pay Accepted' });
       store.applyOnboardingFilters();
 
-      expect(store.filterOptions.acceptsRegionalCenter).toBe(true);
+      expect(store.filterOptions.acceptsPrivatePay).toBe(true);
     });
 
     it('should not enable filters if user data is undefined', () => {

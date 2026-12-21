@@ -4,10 +4,14 @@
  */
 
 import { vi } from 'vitest';
+import { config } from '@vue/test-utils';
+import i18n from '@/i18n';
+
+config.global.plugins.push(i18n);
 
 // Mock environment variables
-process.env.VUE_APP_API_URL = 'http://localhost:8000';
-process.env.VUE_APP_MAPBOX_TOKEN = 'test-mapbox-token';
+vi.stubEnv('VITE_API_BASE_URL', 'http://localhost:8000');
+vi.stubEnv('VITE_MAPBOX_TOKEN', 'test-mapbox-token');
 
 // Mock window.fetch for Mapbox API calls
 global.fetch = vi.fn();

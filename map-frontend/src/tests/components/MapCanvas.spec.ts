@@ -16,7 +16,7 @@ vi.mock('mapbox-gl', () => {
   const mockMap = {
     on: vi.fn((event, callback) => {
       if (event === 'load') {
-        setTimeout(() => callback(), 0);
+        queueMicrotask(callback);
       }
     }),
     addControl: vi.fn(),
@@ -36,6 +36,7 @@ vi.mock('mapbox-gl', () => {
   };
 
   const mockMarker = {
+    setPopup: vi.fn().mockReturnThis(),
     setLngLat: vi.fn().mockReturnThis(),
     addTo: vi.fn().mockReturnThis(),
     remove: vi.fn()
@@ -43,13 +44,14 @@ vi.mock('mapbox-gl', () => {
 
   return {
     default: {
-      Map: vi.fn(() => mockMap),
-      Marker: vi.fn(() => mockMarker),
+      Map: vi.fn(function () { return mockMap; }),
+      Marker: vi.fn(function (element) { return { ...mockMarker, getElement: () => element }; }),
+      Popup: vi.fn(function () { return { setHTML: vi.fn().mockReturnThis() }; }),
       NavigationControl: vi.fn(),
       GeolocateControl: vi.fn(),
-      LngLatBounds: vi.fn((sw, ne) => ({
+      LngLatBounds: vi.fn(function () { return {
         extend: vi.fn().mockReturnThis()
-      })),
+      }; }),
       accessToken: ''
     }
   };
@@ -150,7 +152,7 @@ describe('MapCanvas', () => {
       });
 
       await nextTick();
-      await new Promise(resolve => setTimeout(resolve, 10));
+      await nextTick();
 
       expect(wrapper.emitted('map-ready')).toBeTruthy();
     });
@@ -211,7 +213,7 @@ describe('MapCanvas', () => {
       });
 
       await nextTick();
-      await new Promise(resolve => setTimeout(resolve, 10));
+      await nextTick();
 
       // Should create 2 markers
       expect(mapboxgl.default.Marker).toHaveBeenCalledTimes(2);
@@ -236,7 +238,7 @@ describe('MapCanvas', () => {
       });
 
       await nextTick();
-      await new Promise(resolve => setTimeout(resolve, 10));
+      await nextTick();
 
       // Should not create markers for providers without coordinates
       expect(mapboxgl.default.Marker).not.toHaveBeenCalled();
@@ -259,7 +261,7 @@ describe('MapCanvas', () => {
       });
 
       await nextTick();
-      await new Promise(resolve => setTimeout(resolve, 10));
+      await nextTick();
 
       // Simulate marker click by calling store method directly
       providerStore.selectProvider(1);
@@ -278,7 +280,7 @@ describe('MapCanvas', () => {
       });
 
       await nextTick();
-      await new Promise(resolve => setTimeout(resolve, 10));
+      await nextTick();
 
       // Add providers
       providerStore.providers = [
@@ -292,7 +294,7 @@ describe('MapCanvas', () => {
 
       await nextTick();
 
-      expect(mapboxgl.default.Marker).toHaveBeenCalled();
+      await vi.waitFor(() => expect(mapboxgl.default.Marker).toHaveBeenCalled());
     });
   });
 
@@ -307,13 +309,13 @@ describe('MapCanvas', () => {
       });
 
       await nextTick();
-      await new Promise(resolve => setTimeout(resolve, 10));
+      await nextTick();
 
       // Set user location
       mapStore.setUserLocation({ lat: 34.05, lng: -118.25 });
       await nextTick();
 
-      expect(mapboxgl.default.Marker).toHaveBeenCalled();
+      await vi.waitFor(() => expect(mapboxgl.default.Marker).toHaveBeenCalled());
     });
 
     it('should update user location marker when location changes', async () => {
@@ -324,7 +326,7 @@ describe('MapCanvas', () => {
       });
 
       await nextTick();
-      await new Promise(resolve => setTimeout(resolve, 10));
+      await nextTick();
 
       // Set initial location
       mapStore.setUserLocation({ lat: 34.0, lng: -118.0 });
@@ -362,7 +364,7 @@ describe('MapCanvas', () => {
       });
 
       await nextTick();
-      await new Promise(resolve => setTimeout(resolve, 10));
+      await nextTick();
 
       // Update viewport in store
       mapStore.setViewport({
@@ -386,7 +388,7 @@ describe('MapCanvas', () => {
       });
 
       await nextTick();
-      await new Promise(resolve => setTimeout(resolve, 10));
+      await nextTick();
 
       const removeMethod = wrapper.vm.map?.remove;
 
@@ -413,7 +415,7 @@ describe('MapCanvas', () => {
       });
 
       await nextTick();
-      await new Promise(resolve => setTimeout(resolve, 10));
+      await nextTick();
 
       wrapper.unmount();
 

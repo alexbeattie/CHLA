@@ -77,7 +77,7 @@ describe('ProviderList', () => {
       wrapper = mount(ProviderList);
 
       expect(wrapper.find('.list-header').exists()).toBe(true);
-      expect(wrapper.find('.list-title').text()).toContain('Providers');
+      expect(wrapper.find('.list-title').text()).toContain('Resources');
     });
 
     it('should render with providers from store', () => {
@@ -578,7 +578,7 @@ describe('ProviderList', () => {
 
       expect(wrapper.vm.showInsurance).toBe(true);
       expect(wrapper.vm.showTherapies).toBe(true);
-      expect(wrapper.vm.showAgeGroups).toBe(false);
+      expect(wrapper.vm.showAgeGroups).toBe(true);
       expect(wrapper.vm.maxTherapiesToShow).toBe(3);
       expect(wrapper.vm.showSortControls).toBe(true);
       expect(wrapper.vm.emptyTitle).toBe('No providers found');

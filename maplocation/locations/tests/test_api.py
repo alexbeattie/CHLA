@@ -103,3 +103,63 @@ class TestLocationAPI:
         data = response.json()
         assert data["count"] == 1
         assert data["results"][0]["name"] == "Test Playground"
+
+
+@pytest.mark.django_db
+class TestProviderDistance:
+    center = {"lat": 34.0522, "lng": -118.2437}
+
+    @pytest.mark.parametrize("action", ["nearby", "comprehensive-search"])
+    def test_radius_and_order(self, api_client, sample_provider, action):
+        from locations.models import ProviderV2
+
+        far, near, outside = [
+            ProviderV2.objects.create(name=name, latitude=lat, longitude=self.center["lng"])
+            for name, lat in [("A far", 34.07), ("Z near", 34.0622), ("Outside", 34.09)]
+        ]
+        ProviderV2.objects.filter(pk=near.pk).update(location=None)
+        url = reverse("providers-v2-" + action)
+        response = api_client.get(url, {**self.center, "radius": 2})
+        assert response.status_code == 200
+        rows = response.json()
+        assert [row["name"] for row in rows] == [sample_provider.name, near.name, far.name]
+        assert rows[0]["distance"] == 0
+        assert rows[1]["distance"] == pytest.approx(0.69, abs=0.01)
+        if action == "nearby":
+            assert api_client.get(url, {**self.center, "limit": 1}).json() == rows[:1]
+        else:
+            assert api_client.get(url, {**self.center, "q": "near"}).json() == rows[1:2]
+            assert api_client.get(url, {**self.center, "q": "absent"}).json() == []
+            assert len(api_client.get(url, {"q": ""}).json()) == 4
+
+    @pytest.mark.parametrize("action", ["nearby", "comprehensive-search"])
+    @pytest.mark.parametrize("params", [
+        {"lat": 34}, {"lng": -118}, {"lat": "", "lng": ""},
+        {"lat": "nan", "lng": 0}, {"lat": 91, "lng": 0}, {"lat": 0, "lng": -181},
+        *[{"lat": 34, "lng": -118, "radius": r} for r in ["inf", "nan", "bad", 0, -1]],
+    ])
+    def test_invalid_spatial_query(self, api_client, action, params):
+        assert api_client.get(reverse("providers-v2-" + action), params).status_code == 400
+
+    def test_geocoded_search_preserves_filters(self, api_client, sample_provider, monkeypatch):
+        from locations.models import RegionalCenter
+
+        monkeypatch.setattr(RegionalCenter, "geocode_address", lambda location: (34.0522, -118.2437))
+        url = reverse("providers-v2-comprehensive-search")
+        response = api_client.get(url, {"location": "90012", "insurance": "Test Insurance"})
+        assert response.status_code == 200
+        assert [row["id"] for row in response.json()] == [str(sample_provider.pk)]
+        assert response.json()[0]["distance"] == 0
+
+    def test_nearest_survives_result_cap(self, api_client, sample_provider):
+        from locations.models import ProviderV2
+
+        for i in range(1001):
+            ProviderV2.objects.create(name=f"A provider {i}", latitude=34.06, longitude=-118.2437)
+        url = reverse("providers-v2-comprehensive-search")
+        response = api_client.get(url, self.center)
+        assert response.status_code == 200
+        rows = response.json()
+        assert len(rows) == 1000
+        assert rows[0]["id"] == str(sample_provider.pk)
+        assert [row["id"] for row in rows[1:]] == sorted(row["id"] for row in rows[1:])

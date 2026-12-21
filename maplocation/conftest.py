@@ -3,20 +3,6 @@ Pytest configuration and fixtures for the entire project.
 """
 
 import pytest
-from django.conf import settings
-
-
-@pytest.fixture(scope="session")
-def django_db_setup():
-    """Set up test database configuration."""
-    settings.DATABASES["default"] = {
-        "ENGINE": "django.db.backends.postgresql",
-        "NAME": "test_db",
-        "USER": "postgres",
-        "PASSWORD": "postgres",
-        "HOST": "localhost",
-        "PORT": "5432",
-    }
 
 
 @pytest.fixture
@@ -49,15 +35,17 @@ def sample_regional_center(db):
 @pytest.fixture
 def sample_provider(db):
     """Create a sample provider for testing."""
-    from locations.models import ProviderV2
+    from locations.models import InsuranceCarrier, ProviderInsuranceCarrier, ProviderV2
 
-    return ProviderV2.objects.create(
+    provider = ProviderV2.objects.create(
         name="Test Provider",
         type="Therapy",
         address="456 Provider Ave, Los Angeles, CA 90001",
         latitude=34.0522,
         longitude=-118.2437,
-        accepts_insurance=True,
-        accepts_private_pay=True,
-        accepts_regional_center=True,
     )
+    for name in ("Test Insurance", "Private Pay", "Regional Center"):
+        ProviderInsuranceCarrier.objects.create(
+            provider=provider, insurance_carrier=InsuranceCarrier.objects.create(name=name)
+        )
+    return provider

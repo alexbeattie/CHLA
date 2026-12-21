@@ -41,11 +41,10 @@ class TestProviderV2:
         assert sample_provider.id is not None
         assert sample_provider.name == "Test Provider"
 
-    def test_provider_insurance_flags(self, sample_provider):
-        """Test provider insurance acceptance flags."""
-        assert sample_provider.accepts_insurance is True
-        assert sample_provider.accepts_private_pay is True
-        assert sample_provider.accepts_regional_center is True
+    def test_provider_insurance_carriers(self, sample_provider):
+        assert sorted(sample_provider.insurance_carriers_list) == [
+            "Private Pay", "Regional Center", "Test Insurance"
+        ]
 
     def test_provider_coordinates(self, sample_provider):
         """Test provider has valid coordinates."""

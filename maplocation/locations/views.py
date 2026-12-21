@@ -928,7 +928,12 @@ class ProviderV2ViewSet(viewsets.ModelViewSet):
         try:
             query = request.query_params.get("q", "")
             location = request.query_params.get("location")
-            radius = float(request.query_params.get("radius", 15))
+            try:
+                radius = float(request.query_params.get("radius", 15))
+                if not 0 < radius < float("inf"):
+                    raise ValueError
+            except ValueError:
+                return Response({"error": "Invalid radius"}, status=status.HTTP_400_BAD_REQUEST)
             lat = request.query_params.get("lat")
             lng = request.query_params.get("lng")
             age = request.query_params.get("age")
@@ -1061,93 +1066,21 @@ class ProviderV2ViewSet(viewsets.ModelViewSet):
                     providers = therapy_filtered
                 # If no providers match therapy filter, keep all providers (lenient approach)
 
-            # Apply location-based filtering using provided coordinates
-            if lat and lng:
-                try:
-                    lat_float = float(lat)
-                    lng_float = float(lng)
-
-                    # Get IDs of already filtered providers
-                    filtered_provider_ids = list(providers.values_list("id", flat=True))
-                    print(
-                        f"🔍 [comprehensive_search] Radius: {radius} miles, Providers before distance filter: {len(filtered_provider_ids)}"
-                    )
-
-                    if filtered_provider_ids:
-                        # Filter by distance using raw SQL with proper parameterization
-                        from django.db import connection
-
-                        # Build placeholders for the IN clause
-                        placeholders = ",".join(["%s"] * len(filtered_provider_ids))
-
-                        with connection.cursor() as cursor:
-                            # Use proper parameterized query
-                            sql = f"""
-                                SELECT id FROM providers_v2 
-                                WHERE id IN ({placeholders})
-                                AND latitude IS NOT NULL AND longitude IS NOT NULL
-                                AND (3959 * acos(cos(radians(%s)) * cos(radians(latitude)) * 
-                                cos(radians(longitude) - radians(%s)) + sin(radians(%s)) * 
-                                sin(radians(latitude)))) < %s
-                            """
-                            params = list(filtered_provider_ids) + [
-                                lat_float,
-                                lng_float,
-                                lat_float,
-                                radius,
-                            ]
-                            cursor.execute(sql, params)
-                            nearby_ids = [row[0] for row in cursor.fetchall()]
-
-                        print(
-                            f"🎯 [comprehensive_search] Providers after {radius} mile radius filter: {len(nearby_ids)}"
-                        )
-                        providers = providers.filter(id__in=nearby_ids)
-                    else:
-                        # If no providers match the non-geographic filters, return empty queryset
-                        providers = providers.none()
-                except (ValueError, TypeError):
-                    pass  # Skip location filtering if coordinates are invalid
-
-            # Apply location-based filtering using address geocoding (fallback)
+            coordinates = None
+            if lat is not None or lng is not None:
+                coordinates = (lat, lng)
             elif location:
                 coordinates = RegionalCenter.geocode_address(location)
-                if coordinates:
-                    lat_coord, lng_coord = coordinates
 
-                    # Get IDs of already filtered providers
-                    filtered_provider_ids = list(providers.values_list("id", flat=True))
-
-                    if filtered_provider_ids:
-                        # Filter by distance using raw SQL with proper parameterization
-                        from django.db import connection
-
-                        # Build placeholders for the IN clause
-                        placeholders = ",".join(["%s"] * len(filtered_provider_ids))
-
-                        with connection.cursor() as cursor:
-                            # Use proper parameterized query
-                            sql = f"""
-                                SELECT id FROM providers_v2 
-                                WHERE id IN ({placeholders})
-                                AND latitude IS NOT NULL AND longitude IS NOT NULL
-                                AND (3959 * acos(cos(radians(%s)) * cos(radians(latitude)) * 
-                                cos(radians(longitude) - radians(%s)) + sin(radians(%s)) * 
-                                sin(radians(latitude)))) < %s
-                            """
-                            params = list(filtered_provider_ids) + [
-                                lat_coord,
-                                lng_coord,
-                                lat_coord,
-                                radius,
-                            ]
-                            cursor.execute(sql, params)
-                            nearby_ids = [row[0] for row in cursor.fetchall()]
-
-                        providers = providers.filter(id__in=nearby_ids)
-                    else:
-                        # If no providers match the non-geographic filters, return empty queryset
-                        providers = providers.none()
+            if coordinates:
+                try:
+                    providers = ProviderV2.within_radius(
+                        providers, float(coordinates[0]), float(coordinates[1]), radius
+                    )
+                except (ValueError, TypeError):
+                    return Response(
+                        {"error": "Invalid coordinates"}, status=status.HTTP_400_BAD_REQUEST
+                    )
 
             # Apply age filtering
             if age:
