@@ -109,6 +109,18 @@
           </div>
         </div>
 
+        <section class="faq-category" aria-labelledby="sensory-outings-title">
+          <h2 id="sensory-outings-title" class="category-title">
+            {{ $t("faq.sensoryOutingsTitle") }}
+          </h2>
+          <h3>{{ $t("faq.broadTitle") }}</h3>
+          <p>{{ $t("faq.broadAddress") }}</p>
+          <p>{{ $t("faq.broadAccessibility") }}</p>
+          <a href="https://www.thebroad.org/visit/accessibility">
+            {{ $t("faq.broadAccessibilityLink") }}
+          </a>
+        </section>
+
         <!-- CTA Section -->
         <div class="cta-section">
           <h2>{{ $t("about.readyToFind") }}</h2>

@@ -5,8 +5,8 @@
         <p class="eyebrow">Clinician workspace</p>
         <h1>Regional Center and provider referral support</h1>
         <p class="lede">
-          Quickly orient a family by ZIP code, confirm their Regional Center,
-          and jump back into provider search with a referral-ready context.
+          Use ZIP code for a starting point, confirm the family's Regional Center
+          by street address, and search for nearby providers.
         </p>
       </div>
       <router-link class="primary-action" to="/">
@@ -17,10 +17,11 @@
 
     <section class="lookup-card">
       <div class="lookup-copy">
-        <h2>Find the family's Regional Center</h2>
+        <h2>Look up a Regional Center by ZIP</h2>
         <p>
-          Enter a Los Angeles County ZIP code to show the matching Regional
-          Center color and referral path.
+          ZIP codes can cross Regional Center service areas. Use the
+          <a href="https://www.dds.ca.gov/rc/lookup-rcs-by-county/">California DDS address lookup</a>
+          to confirm the family's center before making a referral.
         </p>
       </div>
       <form class="zip-form" novalidate @submit.prevent="lookupZip">
@@ -46,7 +47,7 @@
       >
         <div class="rc-badge">{{ matchedCenter.abbreviation }}</div>
         <div>
-          <p class="match-label">Regional Center</p>
+          <p class="match-label">ZIP-based suggestion</p>
           <h3>{{ matchedCenter.name }}</h3>
           <p class="match-meta" v-if="matchedCenter.phone">
             {{ matchedCenter.phone }}
@@ -65,13 +66,10 @@
           class="secondary-action"
           :to="{
             path: '/',
-            query: {
-              q: zipCode,
-              regionalCenter: matchedCenter.name,
-            },
+            query: { nearbyZip: zipCode },
           }"
         >
-          Search providers for this ZIP
+          Search providers near this ZIP
         </router-link>
       </div>
 
@@ -80,7 +78,7 @@
       </p>
 
       <p v-else-if="lookupAttempted" class="no-match">
-        We could not match that ZIP to a configured LA County Regional Center.
+        No Regional Center suggestion was found for that ZIP.
       </p>
     </section>
 
@@ -158,7 +156,7 @@ const workflowItems = [
     icon: "bi bi-chat-square-heart",
     title: "Explain the handoff",
     description:
-      "Give families a clear Regional Center name and provider-search starting point.",
+      "Confirm the center by address and share nearby provider options.",
   },
 ];
 
@@ -172,10 +170,11 @@ async function lookupZip() {
     return;
   }
 
+  const requestedZip = zipCode.value;
   lookupLoading.value = true;
   try {
     const response = await fetch(
-      `${API_BASE_URL}/api/regional-centers/by_zip_code/?zip_code=${zipCode.value}`,
+      `${API_BASE_URL}/api/regional-centers/by_zip_code/?zip_code=${requestedZip}`,
       { headers: { Accept: "application/json" } }
     );
 
@@ -187,7 +186,8 @@ async function lookupZip() {
       throw new Error(`Regional Center lookup failed (${response.status})`);
     }
 
-    matchedApiCenter.value = await response.json();
+    const result = await response.json();
+    if (zipCode.value === requestedZip) matchedApiCenter.value = result;
   } catch (error) {
     console.error("Clinician ZIP lookup failed:", error);
     lookupError.value =
@@ -204,6 +204,9 @@ function formatWebsite(website?: string) {
 
 function normalizeZipInput() {
   zipCode.value = zipCode.value.replace(/\D/g, "").slice(0, 5);
+  matchedApiCenter.value = null;
+  lookupAttempted.value = false;
+  lookupError.value = "";
 }
 </script>
 

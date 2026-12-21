@@ -983,6 +983,13 @@ export default {
   },
 
   computed: {
+    clinicianNearbyZip() {
+      const zip = this.$route.query.nearbyZip;
+      return typeof zip === "string" && detectStandaloneZip(zip) && isLACountyZip(zip)
+        ? zip
+        : null;
+    },
+
     isAuthenticated() {
       return authService.isAuthenticated();
     },
@@ -1238,7 +1245,7 @@ export default {
     this.checkOnboardingStatus();
 
     // Load saved user data if available (including regional center)
-    await this.loadUserData();
+    await this.loadUserData({ resolveRegionalCenter: !this.clinicianNearbyZip });
 
     // Location detection is now handled in mounted() hook through getUserZipCode()
     // which is called when loading initial providers. This avoids duplicate geolocation calls.
@@ -1272,7 +1279,24 @@ export default {
             queryParams.regionalCenter ||
             (queryParams.q && queryParams.q.includes("Regional Center"));
 
-          if (hasRegionalCenterQuery) {
+          const nearbyZip = this.clinicianNearbyZip;
+          if (nearbyZip) {
+            // A clinician ZIP lookup is not a confirmed center assignment.
+            // Provider ZIP searches resolve to a center, so use distance instead.
+            this.searchText = nearbyZip;
+            this.filterOptions.acceptsRegionalCenter = false;
+            this.providerStore.regionalCenterInfo = null;
+            this.userRegionalCenter = null;
+            const coords = await this.geocodeTextToCoords(`${nearbyZip}, CA`);
+            if (coords) {
+              this.userLocation.latitude = coords.lat;
+              this.userLocation.longitude = coords.lng;
+              this.mapStore.centerOn({ lat: coords.lat, lng: coords.lng }, 11);
+              await this.providerStore.searchByLocation(coords.lat, coords.lng, 25);
+            } else {
+              this.error = `Could not locate ZIP code ${nearbyZip}. Try a nearby city or street address.`;
+            }
+          } else if (hasRegionalCenterQuery) {
             // User clicked "View All [Regional Center] Providers" button
             const rcName = queryParams.regionalCenter || queryParams.q;
             console.log(
@@ -3970,7 +3994,7 @@ export default {
       this.updateFilteredLocations();
     },
 
-    async loadUserData() {
+    async loadUserData({ resolveRegionalCenter = true } = {}) {
       // Load saved user data from localStorage
       const savedProfile = localStorage.getItem("chla-user-profile");
 
@@ -4003,8 +4027,8 @@ export default {
         };
       }
 
-      // Find regional center for user's ZIP code
-      await this.findUserRegionalCenter();
+      // Find regional center for the profile, except for an explicit proximity search.
+      if (resolveRegionalCenter) await this.findUserRegionalCenter();
     },
 
     // Detect user location using browser geolocation API
@@ -5725,7 +5749,7 @@ export default {
       const hasProfile = localStorage.getItem("chla-user-profile");
 
       // Show onboarding if not completed and no profile exists
-      this.showOnboarding = !onboardingComplete && !hasProfile;
+      this.showOnboarding = !onboardingComplete && !hasProfile && !this.clinicianNearbyZip;
     },
 
     async handleOnboardingComplete(data) {

@@ -21,7 +21,9 @@ def _provider_dedup_key(name, phone):
 
 # from django.contrib.gis.geos import Point
 # from django.contrib.gis.measure import D
+from django_filters import rest_framework as django_filters
 from django_filters.rest_framework import DjangoFilterBackend
+from .hmgl_corrections import nearby_public_locations, public_addresses
 from .models import (
     LocationCategory,
     Location,
@@ -1676,6 +1678,15 @@ def api_documentation(request):
 # ============================================================================
 
 
+class HMGLLocationFilter(django_filters.FilterSet):
+    city = django_filters.CharFilter(field_name="public_city")
+    organization = django_filters.CharFilter(field_name="public_organization")
+
+    class Meta:
+        model = HMGLLocation
+        fields = ["city", "state", "is_county", "organization"]
+
+
 class HMGLLocationViewSet(viewsets.ReadOnlyModelViewSet):
     """
     ViewSet for Help Me Grow LA locations from the hmgl.location table.
@@ -1691,10 +1702,13 @@ class HMGLLocationViewSet(viewsets.ReadOnlyModelViewSet):
         filters.SearchFilter,
         filters.OrderingFilter,
     ]
-    filterset_fields = ["city", "state", "is_county", "organization"]
-    search_fields = ["name", "organization", "city", "address1", "description_html"]
+    filterset_class = HMGLLocationFilter
+    search_fields = ["public_name", "name", "public_organization", "public_city", "public_address1", "public_description"]
     ordering_fields = ["name", "city", "organization", "location_id"]
     ordering = ["name"]
+
+    def get_queryset(self):
+        return public_addresses(super().get_queryset())
 
     def get_serializer_class(self):
         """Use lightweight serializer for list views"""
@@ -1739,10 +1753,8 @@ class HMGLLocationViewSet(viewsets.ReadOnlyModelViewSet):
 
         # Query locations with geom field using PostGIS (dwithin with degrees)
         locations = (
-            HMGLLocation.objects.filter(
-                geom__isnull=False, geom__dwithin=(point, radius_degrees)
-            )
-            .annotate(calculated_distance=DistanceFunc("geom", point))
+            nearby_public_locations(self.get_queryset(), point, radius_degrees)
+            .annotate(calculated_distance=DistanceFunc("public_geom", point))
             .order_by("calculated_distance")[:limit]
         )
 
@@ -1781,7 +1793,7 @@ class HMGLLocationViewSet(viewsets.ReadOnlyModelViewSet):
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
-        locations = HMGLLocation.objects.filter(city__iexact=city).order_by("name")
+        locations = self.get_queryset().filter(public_city__iexact=city).order_by("name")
         serializer = HMGLLocationListSerializer(locations, many=True)
         return Response(
             {
@@ -1808,7 +1820,7 @@ class HMGLLocationViewSet(viewsets.ReadOnlyModelViewSet):
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
-        locations = HMGLLocation.objects.filter(zip=zip_code).order_by("name")
+        locations = self.get_queryset().filter(public_zip=zip_code).order_by("name")
         serializer = HMGLLocationListSerializer(locations, many=True)
         return Response(
             {
@@ -1867,7 +1879,7 @@ class HMGLLocationViewSet(viewsets.ReadOnlyModelViewSet):
             )
 
         # Search in the tags JSON field
-        locations = HMGLLocation.objects.filter(tags__icontains=tag).order_by("name")
+        locations = self.get_queryset().filter(public_tags__icontains=tag).order_by("name")
 
         serializer = HMGLLocationListSerializer(locations, many=True)
         return Response(

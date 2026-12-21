@@ -1,6 +1,7 @@
 from rest_framework import serializers
 from decimal import Decimal, ROUND_HALF_UP, InvalidOperation
 from .utils.geocode import geocode_address
+from .hmgl_corrections import public_location
 
 # from rest_framework_gis.serializers import GeoFeatureModelSerializer
 from .models import (
@@ -476,6 +477,9 @@ class HMGLLocationSerializer(serializers.ModelSerializer):
     description_clean = serializers.SerializerMethodField()
     primary_phone_clean = serializers.SerializerMethodField()
 
+    def to_representation(self, obj):
+        return super().to_representation(public_location(obj))
+
     class Meta:
         model = HMGLLocation
         fields = [
@@ -585,6 +589,9 @@ class HMGLLocationListSerializer(serializers.ModelSerializer):
     full_address = serializers.ReadOnlyField()
     primary_phone = serializers.ReadOnlyField()
 
+    def to_representation(self, obj):
+        return super().to_representation(public_location(obj))
+
     class Meta:
         model = HMGLLocation
         fields = [
@@ -607,6 +614,7 @@ class HMGLLocationGeoJSONSerializer(serializers.Serializer):
     """Serializer that returns GeoJSON Feature format for mapping"""
 
     def to_representation(self, obj):
+        obj = public_location(obj)
         if obj.latitude and obj.longitude:
             return {
                 "type": "Feature",
