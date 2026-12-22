@@ -50,7 +50,6 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.chla.kindd.R
-import com.chla.kindd.data.survey.DiagnosisStatus
 import com.chla.kindd.data.survey.SurveyRatingQuestion
 import com.chla.kindd.data.survey.SurveyTextQuestion
 import com.chla.kindd.ui.theme.KiNDDIndigo
@@ -70,7 +69,6 @@ fun SurveyScreen(
         state = state,
         onTextChange = viewModel::updateText,
         onRatingToggle = viewModel::toggleRating,
-        onDiagnosisStatusToggle = viewModel::toggleDiagnosisStatus,
         onSubmit = { viewModel.submit(languageTag) },
         onBack = onBack
     )
@@ -82,7 +80,6 @@ fun SurveyContent(
     state: SurveyUiState,
     onTextChange: (SurveyTextQuestion, String) -> Unit,
     onRatingToggle: (SurveyRatingQuestion, Int) -> Unit,
-    onDiagnosisStatusToggle: (DiagnosisStatus) -> Unit,
     onSubmit: () -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier
@@ -132,7 +129,6 @@ fun SurveyContent(
                     state = state,
                     onTextChange = onTextChange,
                     onRatingToggle = onRatingToggle,
-                    onDiagnosisStatusToggle = onDiagnosisStatusToggle,
                     onSubmit = onSubmit
                 )
             }
@@ -145,7 +141,6 @@ private fun SurveyForm(
     state: SurveyUiState,
     onTextChange: (SurveyTextQuestion, String) -> Unit,
     onRatingToggle: (SurveyRatingQuestion, Int) -> Unit,
-    onDiagnosisStatusToggle: (DiagnosisStatus) -> Unit,
     onSubmit: () -> Unit
 ) {
     Text(
@@ -153,21 +148,11 @@ private fun SurveyForm(
         style = MaterialTheme.typography.bodyLarge,
         color = MaterialTheme.colorScheme.onSurfaceVariant
     )
+    Text(
+        text = stringResource(R.string.survey_privacy_reminder),
+        style = MaterialTheme.typography.bodyLarge
+    )
     SurveyTextField(SurveyTextQuestion.DIAGNOSIS, state, onTextChange, singleLine = true)
-    SurveyChoiceQuestion(
-        question = stringResource(R.string.survey_q_diagnosis_status),
-        testTag = "survey_diagnosis_status"
-    ) {
-        DiagnosisStatus.entries.forEach { status ->
-            SurveyOption(
-                label = stringResource(status.labelRes),
-                selected = state.answers.diagnosisStatus == status,
-                enabled = state.isEditable,
-                onClick = { onDiagnosisStatusToggle(status) },
-                testTag = "survey_diagnosis_status_${status.apiValue}"
-            )
-        }
-    }
     SurveyRatingQuestion.entries.forEach { question ->
         SurveyChoiceQuestion(
             question = stringResource(question.promptRes),
@@ -186,7 +171,7 @@ private fun SurveyForm(
         }
     }
     listOf(
-        SurveyTextQuestion.EXPERIENCE_BEFORE,
+        SurveyTextQuestion.PREVIOUS_RESOURCES,
         SurveyTextQuestion.UNMET_NEEDS,
         SurveyTextQuestion.IMPROVEMENTS,
         SurveyTextQuestion.ADDITIONAL_COMMENTS
@@ -354,7 +339,7 @@ private fun SurveySuccess(onDone: () -> Unit) {
 private val SurveyTextQuestion.promptRes: Int
     get() = when (this) {
         SurveyTextQuestion.DIAGNOSIS -> R.string.survey_q_diagnosis
-        SurveyTextQuestion.EXPERIENCE_BEFORE -> R.string.survey_q_experience_before
+        SurveyTextQuestion.PREVIOUS_RESOURCES -> R.string.survey_q_previous_resources
         SurveyTextQuestion.UNMET_NEEDS -> R.string.survey_q_unmet_needs
         SurveyTextQuestion.IMPROVEMENTS -> R.string.survey_q_improvements
         SurveyTextQuestion.ADDITIONAL_COMMENTS -> R.string.survey_q_additional_comments
@@ -365,15 +350,14 @@ private val SurveyRatingQuestion.promptRes: Int
     get() = when (this) {
         SurveyRatingQuestion.EASE_OF_USE -> R.string.survey_q_ease_of_use
         SurveyRatingQuestion.HELPFULNESS -> R.string.survey_q_helpfulness
-        SurveyRatingQuestion.DIFFICULTY_BEFORE -> R.string.survey_q_difficulty_before
-        SurveyRatingQuestion.CONFIDENCE_AFTER -> R.string.survey_q_confidence_after
+        SurveyRatingQuestion.INFORMATION_IMPROVEMENT -> R.string.survey_q_information_improvement
+        SurveyRatingQuestion.CONFIDENCE_IMPROVEMENT -> R.string.survey_q_confidence_improvement
         SurveyRatingQuestion.NEEDS_ADDRESSED -> R.string.survey_q_needs_addressed
     }
 
 private val SurveyRatingQuestion.optionLabels: List<Int>
     get() = when (this) {
-        SurveyRatingQuestion.EASE_OF_USE,
-        SurveyRatingQuestion.DIFFICULTY_BEFORE -> listOf(
+        SurveyRatingQuestion.EASE_OF_USE -> listOf(
             R.string.survey_ease_1,
             R.string.survey_ease_2,
             R.string.survey_ease_3,
@@ -387,12 +371,13 @@ private val SurveyRatingQuestion.optionLabels: List<Int>
             R.string.survey_helpful_4,
             R.string.survey_helpful_5
         )
-        SurveyRatingQuestion.CONFIDENCE_AFTER -> listOf(
-            R.string.survey_confident_1,
-            R.string.survey_confident_2,
-            R.string.survey_confident_3,
-            R.string.survey_confident_4,
-            R.string.survey_confident_5
+        SurveyRatingQuestion.INFORMATION_IMPROVEMENT,
+        SurveyRatingQuestion.CONFIDENCE_IMPROVEMENT -> listOf(
+            R.string.survey_improvement_1,
+            R.string.survey_improvement_2,
+            R.string.survey_improvement_3,
+            R.string.survey_improvement_4,
+            R.string.survey_improvement_5
         )
         SurveyRatingQuestion.NEEDS_ADDRESSED -> listOf(
             R.string.survey_extent_1,
@@ -401,11 +386,4 @@ private val SurveyRatingQuestion.optionLabels: List<Int>
             R.string.survey_extent_4,
             R.string.survey_extent_5
         )
-    }
-
-@get:StringRes
-private val DiagnosisStatus.labelRes: Int
-    get() = when (this) {
-        DiagnosisStatus.UNDER_EVALUATION -> R.string.survey_status_under_evaluation
-        DiagnosisStatus.NOT_YET_DIAGNOSED -> R.string.survey_status_not_yet_diagnosed
     }

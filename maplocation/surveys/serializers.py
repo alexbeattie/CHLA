@@ -9,13 +9,10 @@ class SurveyResponseSerializer(serializers.ModelSerializer):
     class Meta:
         model = SurveyResponse
         fields = (
-            "diagnosis",
+            "survey_version",
             "diagnosis_status",
             *SurveyResponse.LIKERT_FIELDS,
-            "experience_before",
-            "unmet_needs",
-            "improvements",
-            "additional_comments",
+            *SurveyResponse.TEXT_FIELDS,
             "locale",
             "platform",
             "app_version",
@@ -36,6 +33,11 @@ class SurveyResponseSerializer(serializers.ModelSerializer):
         return super().to_internal_value(data)
 
     def validate(self, attrs):
+        version = attrs.get("survey_version", SurveyResponse.Version.ORIGINAL)
+        if SurveyResponse.EXCLUDED_FIELDS[version].intersection(attrs):
+            raise serializers.ValidationError(
+                {"non_field_errors": ["Questions do not match the survey version."]}
+            )
         answered = any(
             attrs.get(name) is not None for name in SurveyResponse.LIKERT_FIELDS
         ) or any(attrs.get(name, "").strip() for name in SurveyResponse.TEXT_FIELDS)

@@ -24,6 +24,19 @@ SwiftUI iOS app for NDD Resource Map - Healthcare provider directory for LA Coun
    - Select an iOS Simulator (iPhone 15 Pro recommended)
    - Press `Cmd+R` to build and run
 
+## Family feedback pilot
+
+Set the Swift compilation condition `KINDD_PILOT` for the pilot build. Run this command from the iOS project directory to build an unsigned simulator app.
+
+```bash
+xcodebuild -project CHLA-iOS.xcodeproj -scheme CHLA-iOS \
+  -destination 'generic/platform=iOS Simulator' \
+  'SWIFT_ACTIVE_COMPILATION_CONDITIONS=$(inherited) KINDD_PILOT' \
+  CODE_SIGNING_ALLOWED=NO build
+```
+
+The pilot excludes the Ask KiNDD attachment picker and its image and document requests. Apply the same compilation condition to any pilot archive. Omit it for regular builds. Text chat remains available. Both builds send version 2 feedback and need a server that accepts it.
+
 ## Project Structure
 
 ```

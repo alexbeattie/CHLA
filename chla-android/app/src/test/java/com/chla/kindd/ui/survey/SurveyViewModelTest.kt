@@ -2,7 +2,6 @@ package com.chla.kindd.ui.survey
 
 import com.chla.kindd.BuildConfig
 import com.chla.kindd.data.api.SurveyResponseRequest
-import com.chla.kindd.data.survey.DiagnosisStatus
 import com.chla.kindd.data.survey.SurveyRatingQuestion
 import com.chla.kindd.data.survey.SurveyRepository
 import com.chla.kindd.data.survey.SurveySubmitResult
@@ -13,7 +12,6 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -39,19 +37,16 @@ class SurveyViewModelTest {
         }
 
     @Test
-    fun clearedRatingAndStatus_countAsUnanswered() = runTest(mainDispatcherRule.testDispatcher) {
+    fun clearedRating_countsAsUnanswered() = runTest(mainDispatcherRule.testDispatcher) {
         val repository = FakeSurveyRepository()
         val viewModel = SurveyViewModel(repository)
         viewModel.toggleRating(SurveyRatingQuestion.HELPFULNESS, 4)
         viewModel.toggleRating(SurveyRatingQuestion.HELPFULNESS, 4)
-        viewModel.toggleDiagnosisStatus(DiagnosisStatus.UNDER_EVALUATION)
-        viewModel.toggleDiagnosisStatus(DiagnosisStatus.UNDER_EVALUATION)
 
         viewModel.submit("en")
         runCurrent()
 
         assertTrue(viewModel.uiState.value.answers.ratings.isEmpty())
-        assertNull(viewModel.uiState.value.answers.diagnosisStatus)
         assertEquals(SurveySubmissionStatus.EMPTY, viewModel.uiState.value.status)
         assertTrue(repository.requests.isEmpty())
     }
@@ -62,10 +57,12 @@ class SurveyViewModelTest {
             val repository = FakeSurveyRepository()
             val viewModel = SurveyViewModel(repository)
             viewModel.updateText(SurveyTextQuestion.DIAGNOSIS, "  Autism  ")
-            viewModel.toggleDiagnosisStatus(DiagnosisStatus.NOT_YET_DIAGNOSED)
             viewModel.toggleRating(SurveyRatingQuestion.EASE_OF_USE, 2)
             viewModel.toggleRating(SurveyRatingQuestion.EASE_OF_USE, 5)
+            viewModel.toggleRating(SurveyRatingQuestion.INFORMATION_IMPROVEMENT, 1)
+            viewModel.toggleRating(SurveyRatingQuestion.CONFIDENCE_IMPROVEMENT, 5)
             viewModel.toggleRating(SurveyRatingQuestion.NEEDS_ADDRESSED, 3)
+            viewModel.updateText(SurveyTextQuestion.PREVIOUS_RESOURCES, "  Escuela  ")
             viewModel.updateText(SurveyTextQuestion.ADDITIONAL_COMMENTS, "Gracias")
 
             viewModel.submit("es-US")
@@ -74,13 +71,12 @@ class SurveyViewModelTest {
             assertEquals(
                 SurveyResponseRequest(
                     diagnosis = "Autism",
-                    diagnosisStatus = "not_yet_diagnosed",
                     easeOfUse = 5,
                     helpfulness = null,
-                    difficultyBefore = null,
-                    confidenceAfter = null,
+                    informationImprovement = 1,
+                    confidenceImprovement = 5,
                     needsAddressed = 3,
-                    experienceBefore = null,
+                    previousResources = "Escuela",
                     unmetNeeds = null,
                     improvements = null,
                     additionalComments = "Gracias",
@@ -97,7 +93,7 @@ class SurveyViewModelTest {
         runTest(mainDispatcherRule.testDispatcher) {
             val repository = FakeSurveyRepository()
             val viewModel = SurveyViewModel(repository)
-            viewModel.toggleRating(SurveyRatingQuestion.CONFIDENCE_AFTER, 1)
+            viewModel.toggleRating(SurveyRatingQuestion.CONFIDENCE_IMPROVEMENT, 1)
 
             viewModel.submit("fr-CA")
             runCurrent()
@@ -123,14 +119,14 @@ class SurveyViewModelTest {
             val gate = CompletableDeferred<Unit>()
             val repository = FakeSurveyRepository(gate = gate)
             val viewModel = SurveyViewModel(repository)
-            viewModel.toggleRating(SurveyRatingQuestion.DIFFICULTY_BEFORE, 4)
+            viewModel.toggleRating(SurveyRatingQuestion.INFORMATION_IMPROVEMENT, 4)
 
             viewModel.submit("en")
             runCurrent()
             assertEquals(SurveySubmissionStatus.SUBMITTING, viewModel.uiState.value.status)
             viewModel.submit("en")
-            viewModel.toggleRating(SurveyRatingQuestion.DIFFICULTY_BEFORE, 1)
-            assertEquals(4, viewModel.uiState.value.answers.ratings[SurveyRatingQuestion.DIFFICULTY_BEFORE])
+            viewModel.toggleRating(SurveyRatingQuestion.INFORMATION_IMPROVEMENT, 1)
+            assertEquals(4, viewModel.uiState.value.answers.ratings[SurveyRatingQuestion.INFORMATION_IMPROVEMENT])
 
             gate.complete(Unit)
             runCurrent()
