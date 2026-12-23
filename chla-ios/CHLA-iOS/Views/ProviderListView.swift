@@ -111,38 +111,43 @@ struct ProviderListView: View {
                 .ignoresSafeArea()
             }
             .navigationTitle(L10n.Resources.title)
-            .searchable(
-                text: $searchText,
-                placement: .navigationBarDrawer(displayMode: .always),
-                prompt: L10n.Resources.searchPrompt
-            ) {
-                // Search suggestions
-                if !currentSuggestions.isEmpty {
-                    ForEach(currentSuggestions, id: \.self) { suggestion in
-                        Text(suggestion)
-                            .searchCompletion(suggestion)
-                    }
-                }
+            .directorySearch {
+                macSearchControls
+            } mobile: { content in
+                content
+                    .searchable(
+                        text: $searchText,
+                        placement: .navigationBarDrawer(displayMode: .always),
+                        prompt: L10n.Resources.searchPrompt
+                    ) {
+                        // Search suggestions
+                        if !currentSuggestions.isEmpty {
+                            ForEach(currentSuggestions, id: \.self) { suggestion in
+                                Text(suggestion)
+                                    .searchCompletion(suggestion)
+                            }
+                        }
 
-                // Popular searches when empty
-                if searchText.isEmpty {
-                    Section(L10n.Resources.popularSearches) {
-                        ForEach(SearchStateManager.popularSearches.prefix(4), id: \.self) { search in
-                            Label(search, systemImage: "magnifyingglass")
-                                .searchCompletion(search)
+                        // Popular searches when empty
+                        if searchText.isEmpty {
+                            Section(L10n.Resources.popularSearches) {
+                                ForEach(SearchStateManager.popularSearches.prefix(4), id: \.self) { search in
+                                    Label(search, systemImage: "magnifyingglass")
+                                        .searchCompletion(search)
+                                }
+                            }
                         }
                     }
-                }
-            }
-            .searchScopes($searchScope, activation: .onSearchPresentation) {
-                ForEach(SearchScope.allCases) { scope in
-                    Text(scope.rawValue).tag(scope)
-                }
-            }
-            .onSubmit(of: .search) {
-                Task {
-                    await searchWithCurrentFilters()
-                }
+                    .searchScopes($searchScope, activation: .onSearchPresentation) {
+                        ForEach(SearchScope.allCases) { scope in
+                            Text(scope.rawValue).tag(scope)
+                        }
+                    }
+                    .onSubmit(of: .search) {
+                        Task {
+                            await searchWithCurrentFilters()
+                        }
+                    }
             }
             .onChange(of: searchScope) { _, _ in
                 // Refresh results when scope changes
@@ -233,6 +238,53 @@ struct ProviderListView: View {
                     Task { await refreshProviders() }
                 }
             }
+        }
+    }
+
+    private var macSearchControls: some View {
+        let candidates = searchText.isEmpty
+            ? Array(SearchStateManager.popularSearches.prefix(4))
+            : currentSuggestions
+        var seen: Set<String> = []
+        let suggestions = candidates.filter { seen.insert($0).inserted }
+
+        return VStack(alignment: .leading, spacing: 8) {
+            InlineDirectorySearch(
+                text: $searchText,
+                prompt: L10n.Resources.searchPrompt,
+                onSearch: submitMacSearch
+            )
+            .onChange(of: searchText) { _, text in
+                if text.isEmpty {
+                    submitMacSearch()
+                }
+            }
+
+            HStack {
+                Picker(L10n.Filters.therapyType, selection: $searchScope) {
+                    ForEach(SearchScope.allCases) { scope in
+                        Text(scope.rawValue).tag(scope)
+                    }
+                }
+                .pickerStyle(.menu)
+
+                if !suggestions.isEmpty {
+                    Menu(searchText.isEmpty ? L10n.Resources.popularSearches : L10n.Resources.searchSuggestions) {
+                        ForEach(suggestions, id: \.self) { suggestion in
+                            Button(suggestion) {
+                                searchText = suggestion
+                                submitMacSearch()
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    private func submitMacSearch() {
+        Task {
+            await searchWithCurrentFilters()
         }
     }
 
@@ -371,7 +423,7 @@ struct ProviderListView: View {
 
                 Spacer()
 
-                if !searchText.isEmpty {
+                if !ProcessInfo.processInfo.isiOSAppOnMac && !searchText.isEmpty {
                     Button {
                         searchText = ""
                     } label: {

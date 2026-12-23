@@ -63,6 +63,7 @@
 "resources.foundSingular" = "%d resource found";
 "resources.foundPlural" = "%d resources found";
 "resources.clearSearch" = "Clear search";
+"resources.searchSuggestions" = "Suggestions";
 "resources.popularSearches" = "Popular Searches";
 "resources.sortBy" = "Sort by";
 "resources.distance" = "Distance";
@@ -82,6 +83,7 @@
 // MARK: - Regional Centers
 "rc.title" = "Regional Centers";
 "rc.laCounty" = "Los Angeles County";
+"rc.searchPrompt" = "Search centers";
 "rc.findByZip" = "Find by ZIP Code";
 "rc.viewOnMap" = "View on Map";
 "rc.contact" = "Contact";

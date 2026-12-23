@@ -63,6 +63,7 @@
 "resources.foundSingular" = "%d recurso encontrado";
 "resources.foundPlural" = "%d recursos encontrados";
 "resources.clearSearch" = "Borrar búsqueda";
+"resources.searchSuggestions" = "Sugerencias";
 "resources.popularSearches" = "Búsquedas Populares";
 "resources.sortBy" = "Ordenar por";
 "resources.distance" = "Distancia";
@@ -82,6 +83,7 @@
 // MARK: - Regional Centers
 "rc.title" = "Centros Regionales";
 "rc.laCounty" = "Condado de Los Ángeles";
+"rc.searchPrompt" = "Buscar centros";
 "rc.findByZip" = "Buscar por Código Postal";
 "rc.viewOnMap" = "Ver en Mapa";
 "rc.contact" = "Contacto";

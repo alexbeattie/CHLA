@@ -7,6 +7,64 @@
 
 import SwiftUI
 import Combine
+import Foundation
+
+// UIKit's navigation search presentation can assert on Apple silicon Macs.
+// Keep it out of the view hierarchy entirely when the iOS binary runs on a Mac.
+extension View {
+    @ViewBuilder
+    func directorySearch<Inline: View, Mobile: View>(
+        @ViewBuilder inline: () -> Inline,
+        @ViewBuilder mobile: (Self) -> Mobile
+    ) -> some View {
+        if ProcessInfo.processInfo.isiOSAppOnMac {
+            safeAreaInset(edge: .top, spacing: 0) {
+                inline()
+                    .padding(.horizontal)
+                    .padding(.vertical, 8)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .background(Color(.systemGroupedBackground))
+            }
+        } else {
+            mobile(self)
+        }
+    }
+}
+
+struct InlineDirectorySearch: View {
+    @Binding var text: String
+    let prompt: String
+    var onSearch: (() -> Void)? = nil
+
+    var body: some View {
+        HStack(spacing: 8) {
+            Image(systemName: "magnifyingglass")
+                .foregroundStyle(.secondary)
+                .accessibilityHidden(true)
+            TextField(prompt, text: $text)
+                .textFieldStyle(.plain)
+                .submitLabel(onSearch == nil ? .done : .search)
+                .onSubmit { onSearch?() }
+            if !text.isEmpty {
+                Button {
+                    text = ""
+                } label: {
+                    Image(systemName: "xmark.circle.fill")
+                        .frame(minWidth: 32, minHeight: 32)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(L10n.Resources.clearSearch)
+            }
+            if let onSearch {
+                Button(L10n.Common.search, action: onSearch)
+                    .buttonStyle(.bordered)
+            }
+        }
+        .padding(.horizontal, 8)
+        .padding(.vertical, 4)
+        .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 10))
+    }
+}
 
 // MARK: - Search Scope
 enum SearchScope: String, CaseIterable, Identifiable {
