@@ -42,10 +42,10 @@
         <i class="bi bi-credit-card"></i>
         <h4>Insurance</h4>
         <span
-          v-if="filterStore.filterOptions.insuranceTypes.length > 0"
+          v-if="localFilters.insuranceTypes.length > 0"
           class="selected-count"
         >
-          ({{ filterStore.filterOptions.insuranceTypes.length }})
+          ({{ localFilters.insuranceTypes.length }})
         </span>
       </div>
 
@@ -142,13 +142,28 @@
       </div>
     </div>
 
+    <label v-if="showFavorites" class="filter-option">
+      <input type="checkbox" v-model="localFilters.showOnlyFavorites" @change="handleFilterChange" />
+      <span>Show Only Favorites</span>
+    </label>
+    <button v-if="manualApply && pending" class="btn-apply" type="button" @click="applyPending">
+      Apply
+    </button>
+
     <!-- Active Filters Summary -->
-    <div v-if="hasActiveFilters" class="active-filters">
+    <div v-if="showSummary && hasActiveFilters" class="active-filters">
       <div class="active-filters-header">
         <span class="active-count">{{ activeFilterCount }} active</span>
         <button class="btn-clear-all" @click="handleReset">Clear all</button>
       </div>
       <div class="filter-chips">
+        <button
+          v-if="localFilters.showOnlyFavorites"
+          class="filter-chip"
+          @click="toggleFilter('showOnlyFavorites')"
+        >
+          Favorites
+        </button>
         <button
           v-if="localFilters.acceptsInsurance"
           class="filter-chip"
@@ -191,7 +206,7 @@
         </button>
         <!-- Therapy Type Chips -->
         <button
-          v-for="therapy in filterStore.filterOptions.therapies"
+          v-for="therapy in localFilters.therapies"
           :key="therapy"
           class="filter-chip therapy-chip"
           @click="handleTherapyToggle(therapy)"
@@ -201,7 +216,7 @@
         </button>
         <!-- Insurance Type Chips -->
         <button
-          v-for="insurance in filterStore.filterOptions.insuranceTypes"
+          v-for="insurance in localFilters.insuranceTypes"
           :key="insurance"
           class="filter-chip insurance-chip"
           @click="handleInsuranceToggle(insurance)"
@@ -292,18 +307,21 @@ export default {
     const filterStore = useFilterStore();
     const showInfoModal = ref(false);
 
-    // Local copy of filters
-    const localFilters = ref({
-      acceptsInsurance: filterStore.filterOptions.acceptsInsurance,
-      acceptsPrivatePay: filterStore.filterOptions.acceptsPrivatePay,
-      matchesAge: filterStore.filterOptions.matchesAge,
-      matchesDiagnosis: filterStore.filterOptions.matchesDiagnosis,
-      matchesTherapy: filterStore.filterOptions.matchesTherapy,
-      showOnlyFavorites: filterStore.filterOptions.showOnlyFavorites,
+    // Keep pending selections separate from Pinia in manual mode.
+    const pending = ref(false);
+    const pendingAge = ref(null);
+    const snapshot = () => ({
+      ...filterStore.filterOptions,
+      therapies: [...filterStore.filterOptions.therapies],
+      insuranceTypes: [...filterStore.filterOptions.insuranceTypes],
     });
+    const localFilters = ref(snapshot());
 
     // User data from store
-    const userData = computed(() => filterStore.userData);
+    const userData = computed(() => ({
+      ...filterStore.userData,
+      age: pendingAge.value ?? filterStore.userData.age,
+    }));
 
     // Available options from store
     const availableTherapyTypes = computed(
@@ -333,19 +351,13 @@ export default {
       if (localFilters.value.matchesTherapy) count++;
       if (localFilters.value.showOnlyFavorites) count++;
       // Add count for selected therapy types
-      count += filterStore.filterOptions.therapies.length;
-      count += filterStore.filterOptions.insuranceTypes.length;
+      count += localFilters.value.therapies.length;
+      count += localFilters.value.insuranceTypes.length;
       return count;
     });
 
     // Has any active filters
-    const hasActiveFilters = computed(() => {
-      return (
-        activeFilterCount.value > 0 ||
-        filterStore.filterOptions.therapies.length > 0 ||
-        filterStore.filterOptions.insuranceTypes.length > 0
-      );
-    });
+    const hasActiveFilters = computed(() => activeFilterCount.value > 0);
 
     /**
      * Format age for display
@@ -376,50 +388,36 @@ export default {
     /**
      * Handle filter change
      */
-    const handleFilterChange = () => {
-      console.log("🔍 FilterPanel: Filter changed", localFilters.value);
+    const commit = () => {
+      if (pendingAge.value) filterStore.updateUserData({ age: pendingAge.value });
+      filterStore.$patch({ filterOptions: {
+        ...localFilters.value,
+        therapies: [...localFilters.value.therapies],
+        insuranceTypes: [...localFilters.value.insuranceTypes],
+      } });
+      pendingAge.value = null;
+      pending.value = false;
+    };
 
-      // Apply to store
-      applyFiltersToStore();
+    const applyPending = () => {
+      commit();
+      emit("apply", localFilters.value);
+    };
+
+    const handleFilterChange = () => {
+      if (props.manualApply) {
+        pending.value = true;
+        return;
+      }
+      commit();
       emit("filter-change", localFilters.value);
     };
 
-    /**
-     * Apply filters to store
-     */
-    const applyFiltersToStore = () => {
-      console.log(
-        "🔍 FilterPanel: Applying filters to store",
-        localFilters.value
-      );
-
-      Object.keys(localFilters.value).forEach((key) => {
-        filterStore.setFilter(key, localFilters.value[key]);
-      });
-    };
-
-    /**
-     * Handle reset
-     */
     const handleReset = () => {
-      console.log("🔍 FilterPanel: Reset filters");
-
-      // Reset all filters
-      localFilters.value = {
-        acceptsInsurance: false,
-        acceptsPrivatePay: false,
-        matchesAge: false,
-        matchesDiagnosis: false,
-        matchesTherapy: false,
-        showOnlyFavorites: false,
-      };
-
-      // Clear therapy types, diagnoses, and insurance types arrays in store
-      filterStore.filterOptions.therapies = [];
-      filterStore.filterOptions.diagnoses = [];
-      filterStore.filterOptions.insuranceTypes = [];
-
-      applyFiltersToStore();
+      pending.value = false;
+      pendingAge.value = null;
+      filterStore.resetFilters();
+      localFilters.value = snapshot();
       emit("reset");
     };
 
@@ -432,43 +430,23 @@ export default {
       handleFilterChange();
     };
 
-    /**
-     * Check if a therapy type is selected
-     */
-    const isTherapySelected = (therapy) => {
-      return filterStore.filterOptions.therapies.includes(therapy);
+    const toggleSelection = (key, value) => {
+      const selected = localFilters.value[key];
+      const index = selected.indexOf(value);
+      if (index < 0) selected.push(value);
+      else selected.splice(index, 1);
+      handleFilterChange();
     };
-
-    /**
-     * Handle therapy type toggle
-     */
-    const handleTherapyToggle = (therapy) => {
-      console.log(`🎯 FilterPanel: Toggling therapy type: ${therapy}`);
-      filterStore.toggleTherapyType(therapy);
-      emit("filter-change", localFilters.value);
-    };
-
-    /**
-     * Check if an insurance type is selected
-     */
-    const isInsuranceSelected = (insurance) => {
-      return filterStore.filterOptions.insuranceTypes.includes(insurance);
-    };
-
-    /**
-     * Handle insurance type toggle
-     */
-    const handleInsuranceToggle = (insurance) => {
-      console.log(`💳 FilterPanel: Toggling insurance type: ${insurance}`);
-      filterStore.toggleInsuranceType(insurance);
-      emit("filter-change", localFilters.value);
-    };
+    const isTherapySelected = (value) => localFilters.value.therapies.includes(value);
+    const handleTherapyToggle = (value) => toggleSelection("therapies", value);
+    const isInsuranceSelected = (value) => localFilters.value.insuranceTypes.includes(value);
+    const handleInsuranceToggle = (value) => toggleSelection("insuranceTypes", value);
 
     const selectChildAge = (age) => {
       if (userData.value.age === age && localFilters.value.matchesAge) {
         localFilters.value.matchesAge = false;
       } else {
-        filterStore.updateUserData({ age });
+        pendingAge.value = age;
         localFilters.value.matchesAge = true;
       }
       handleFilterChange();
@@ -477,8 +455,8 @@ export default {
     // Sync with store when store changes
     watch(
       () => filterStore.filterOptions,
-      (newOptions) => {
-        localFilters.value = { ...newOptions };
+      () => {
+        if (!pending.value) localFilters.value = snapshot();
       },
       { deep: true }
     );
@@ -495,6 +473,8 @@ export default {
       showInfoModal,
       formatAge,
       formatDiagnosis,
+      pending,
+      applyPending,
       handleFilterChange,
       handleReset,
       toggleFilter,

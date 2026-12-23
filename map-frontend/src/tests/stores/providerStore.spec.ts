@@ -172,6 +172,16 @@ describe('providerStore', () => {
   });
 
   describe('searchByLocation', () => {
+    it('preserves zero coordinates and sends an explicit radius without assigning a center', async () => {
+      const store = useProviderStore();
+      mockedAxios.get.mockResolvedValue({ data: [] });
+      await store.searchByLocation(0, 0, 0);
+      const url = new URL(mockedAxios.get.mock.calls[0][0], 'http://localhost');
+      expect(url.pathname).toBe('/api/providers-v2/comprehensive_search/');
+      expect(Object.fromEntries(url.searchParams)).toEqual({ lat: '0', lng: '0', radius: '0' });
+      expect(store.regionalCenterInfo).toBeNull();
+    });
+
     it('should search providers by coordinates', async () => {
       const store = useProviderStore();
 

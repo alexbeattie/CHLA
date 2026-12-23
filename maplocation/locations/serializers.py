@@ -357,8 +357,8 @@ class ProviderV2Serializer(serializers.ModelSerializer):
     def get_distance(self, obj):
         """Get distance in miles if available from PostGIS query"""
         if hasattr(obj, "distance") and obj.distance is not None:
-            # Distance is already converted to miles in the view
-            return round(float(obj.distance), 2)
+            # Spatial annotations are Distance objects; nearby already returns miles.
+            return round(float(getattr(obj.distance, "mi", obj.distance)), 2)
         return None
 
     def get_serving_regional_centers(self, obj):

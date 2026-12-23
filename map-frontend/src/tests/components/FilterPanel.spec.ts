@@ -7,6 +7,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { mount } from '@vue/test-utils';
 import { setActivePinia, createPinia } from 'pinia';
 import { nextTick } from 'vue';
+import { INSURANCE_BUCKETS } from '@/constants/filters';
 import FilterPanel from '@/components/map/FilterPanel.vue';
 import { useFilterStore } from '@/stores/filterStore';
 
@@ -18,6 +19,7 @@ describe('FilterPanel', () => {
     setActivePinia(createPinia());
     filterStore = useFilterStore();
 
+    filterStore.setAvailableOptions({ insuranceTypes: INSURANCE_BUCKETS });
     // Set up default user data
     filterStore.userData.age = undefined;
     filterStore.userData.diagnosis = undefined;
@@ -50,18 +52,17 @@ describe('FilterPanel', () => {
       wrapper = mount(FilterPanel);
 
       expect(wrapper.text()).toContain('Insurance');
-      expect(wrapper.text()).toContain('Accepts Insurance');
-      expect(wrapper.text()).toContain('Accepts Regional Center');
-      expect(wrapper.text()).toContain('Accepts Private Pay');
+      expect(wrapper.findAll('.filter-label').map((label: any) => label.text()))
+        .toEqual(['Medi-Cal', 'Private Insurance', 'Private Pay']);
+      expect(wrapper.text()).not.toContain('Accepts Regional Center');
     });
 
     it('should show profile matching filters', () => {
+      filterStore.updateUserData({ age: '3-5', diagnosis: 'Autism', therapy: 'ABA' });
       wrapper = mount(FilterPanel);
-
-      expect(wrapper.text()).toContain('Match My Profile');
-      expect(wrapper.text()).toContain('Match Age');
-      expect(wrapper.text()).toContain('Match Diagnosis');
-      expect(wrapper.text()).toContain('Match Therapy');
+      for (const text of ['Filter by My Needs', 'Serves age 3-5 years', 'Treats Autism', 'Offers ABA']) {
+        expect(wrapper.text()).toContain(text);
+      }
     });
   });
 
@@ -69,7 +70,7 @@ describe('FilterPanel', () => {
     it('should not show badge when no filters active', () => {
       wrapper = mount(FilterPanel);
 
-      expect(wrapper.find('.filter-count-badge').exists()).toBe(false);
+      expect(wrapper.find('.active-count').exists()).toBe(false);
     });
 
     it('should show badge with count when filters active', async () => {
@@ -78,18 +79,18 @@ describe('FilterPanel', () => {
       wrapper.vm.localFilters.acceptsInsurance = true;
       await nextTick();
 
-      expect(wrapper.find('.filter-count-badge').exists()).toBe(true);
-      expect(wrapper.find('.filter-count-badge').text()).toBe('1');
+      expect(wrapper.find('.active-count').exists()).toBe(true);
+      expect(wrapper.find('.active-count').text()).toBe('1 active');
     });
 
     it('should update badge count when multiple filters active', async () => {
       wrapper = mount(FilterPanel);
 
       wrapper.vm.localFilters.acceptsInsurance = true;
-      wrapper.vm.localFilters.acceptsRegionalCenter = true;
+      wrapper.vm.localFilters.matchesAge = true;
       await nextTick();
 
-      expect(wrapper.find('.filter-count-badge').text()).toBe('2');
+      expect(wrapper.find('.active-count').text()).toBe('2 active');
     });
   });
 
@@ -115,7 +116,7 @@ describe('FilterPanel', () => {
 
       // Activate some filters
       wrapper.vm.localFilters.acceptsInsurance = true;
-      wrapper.vm.localFilters.acceptsRegionalCenter = true;
+      wrapper.vm.localFilters.matchesAge = true;
       await nextTick();
 
       // Click reset
@@ -124,7 +125,7 @@ describe('FilterPanel', () => {
 
       // All filters should be false
       expect(wrapper.vm.localFilters.acceptsInsurance).toBe(false);
-      expect(wrapper.vm.localFilters.acceptsRegionalCenter).toBe(false);
+      expect(wrapper.vm.localFilters.matchesAge).toBe(false);
     });
 
     it('should emit reset event when clicked', async () => {
@@ -140,153 +141,91 @@ describe('FilterPanel', () => {
     });
   });
 
-  describe('Collapse Toggle', () => {
-    it('should show collapse button by default', () => {
+  describe('Child age controls', () => {
+    it('hides the age selector without saved ages', () => {
       wrapper = mount(FilterPanel);
-
-      expect(wrapper.find('.btn-collapse').exists()).toBe(true);
+      expect(wrapper.find('.kid-chips').exists()).toBe(false);
     });
 
-    it('should hide collapse button when showCollapseToggle is false', () => {
-      wrapper = mount(FilterPanel, {
-        props: {
-          showCollapseToggle: false
-        }
-      });
-
-      expect(wrapper.find('.btn-collapse').exists()).toBe(false);
-    });
-
-    it('should toggle collapsed state when clicked', async () => {
+    it('labels a single child by age', () => {
+      filterStore.updateUserData({ ages: ['3-5'] });
       wrapper = mount(FilterPanel);
-
-      expect(wrapper.find('.panel-content').exists()).toBe(true);
-
-      await wrapper.find('.btn-collapse').trigger('click');
-      await nextTick();
-
-      expect(wrapper.find('.filter-panel').classes()).toContain('is-collapsed');
+      expect(wrapper.get('.section-header h4').text()).toBe('Age');
+      expect(wrapper.get('.kid-chip').text()).toBe('3-5');
     });
 
-    it('should start collapsed when startCollapsed is true', () => {
-      wrapper = mount(FilterPanel, {
-        props: {
-          startCollapsed: true
-        }
-      });
+    it('switches between saved ages and deselects the active age', async () => {
+      filterStore.updateUserData({ ages: ['3-5', '6-9'] });
+      wrapper = mount(FilterPanel);
+      expect(wrapper.get('.section-header h4').text()).toBe('Kids');
+      const chips = wrapper.findAll('.kid-chip');
+      await chips[0].trigger('click');
+      expect(filterStore.filterParams.age).toBe('3-5');
+      await chips[1].trigger('click');
+      expect(filterStore.filterParams.age).toBe('6-9');
+      expect(chips[0].classes()).not.toContain('active');
+      await chips[1].trigger('click');
+      expect(filterStore.filterParams).not.toHaveProperty('age');
+    });
 
-      expect(wrapper.find('.filter-panel').classes()).toContain('is-collapsed');
+    it('marks a saved active age on mount', () => {
+      filterStore.updateUserData({ ages: ['3-5'], age: '3-5' });
+      filterStore.setFilter('matchesAge', true);
+      wrapper = mount(FilterPanel);
+      expect(wrapper.get('.kid-chip').classes()).toContain('active');
     });
   });
 
   describe('Insurance Filters', () => {
-    it('should toggle acceptsInsurance filter', async () => {
-      wrapper = mount(FilterPanel, {
-        props: { manualApply: true }  // Use manual mode to prevent store sync issues
-      });
-
-      // Set the filter directly via component data
-      wrapper.vm.localFilters.acceptsInsurance = true;
-      await nextTick();
-
-      expect(wrapper.vm.localFilters.acceptsInsurance).toBe(true);
-    });
-
-    it('should toggle acceptsRegionalCenter filter', async () => {
-      wrapper = mount(FilterPanel, {
-        props: { manualApply: true }
-      });
-
-      wrapper.vm.localFilters.acceptsRegionalCenter = true;
-      await nextTick();
-
-      expect(wrapper.vm.localFilters.acceptsRegionalCenter).toBe(true);
-    });
-
-    it('should toggle acceptsPrivatePay filter', async () => {
-      wrapper = mount(FilterPanel, {
-        props: { manualApply: true }
-      });
-
-      wrapper.vm.localFilters.acceptsPrivatePay = true;
-      await nextTick();
-
-      expect(wrapper.vm.localFilters.acceptsPrivatePay).toBe(true);
-    });
-
-    it('should emit filter-change when insurance filter changes', async () => {
+    it.each(INSURANCE_BUCKETS)('toggles %s in the store', async (name) => {
       wrapper = mount(FilterPanel);
+      const checkbox = wrapper.findAll('input')[INSURANCE_BUCKETS.indexOf(name)];
+      await checkbox.setValue(true);
+      expect(filterStore.filterParams.insuranceTypes).toEqual([name]);
+      await checkbox.setValue(false);
+      expect(filterStore.filterParams).not.toHaveProperty('insuranceTypes');
+    });
 
-      wrapper.vm.localFilters.acceptsInsurance = true;
-      wrapper.vm.handleFilterChange();
-      await nextTick();
-
-      expect(wrapper.emitted('filter-change')).toBeTruthy();
+    it('emits multiple selections and resets them together', async () => {
+      wrapper = mount(FilterPanel);
+      const checks = wrapper.findAll('input');
+      await checks[0].setValue(true);
+      await checks[1].setValue(true);
+      expect(wrapper.emitted('filter-change')[1][0].insuranceTypes).toEqual(INSURANCE_BUCKETS.slice(0, 2));
+      await wrapper.get('.btn-reset').trigger('click');
+      expect(filterStore.filterOptions.insuranceTypes).toEqual([]);
+      expect(checks.every((check: any) => !check.element.checked)).toBe(true);
     });
   });
 
   describe('Profile Matching Filters', () => {
-    it('should disable age filter when no user age set', () => {
+    const cases = [
+      ['age', '10-12', 'Serves age 10-12 years'],
+      ['diagnosis', 'Autism', 'Treats Autism'],
+      ['therapy', 'ABA', 'Offers ABA'],
+    ];
+    it.each(cases)('hides %s when missing', (key, value, label) => {
+      filterStore.updateUserData({ age: '10-12', diagnosis: 'Autism', therapy: 'ABA', [key]: undefined });
       wrapper = mount(FilterPanel);
-
-      const ageCheckbox = wrapper.findAll('.filter-checkbox input')[3];
-      expect(ageCheckbox.attributes('disabled')).toBeDefined();
+      expect(wrapper.text()).not.toContain(label);
+      expect(wrapper.findAll('.filter-option')).toHaveLength(INSURANCE_BUCKETS.length + 2);
     });
-
-    it('should enable age filter when user age is set', () => {
-      filterStore.userData.age = '10-12';
-
+    it.each(cases)('enables the saved %s filter', async (key, value, label) => {
+      filterStore.updateUserData({ [key]: value });
       wrapper = mount(FilterPanel);
-
-      const ageCheckbox = wrapper.findAll('.filter-checkbox input')[3];
-      expect(ageCheckbox.attributes('disabled')).toBeUndefined();
+      const option = wrapper.findAll('.filter-option').find((el: any) => el.text() === label);
+      await option.get('input').setValue(true);
+      expect(filterStore.filterParams[key]).toBe(value);
     });
-
-    it('should show user age value when set', () => {
-      filterStore.userData.age = '10-12';
-
+    it('shortens long diagnoses in the label', () => {
+      filterStore.updateUserData({ diagnosis: 'Autism Spectrum Disorder' });
       wrapper = mount(FilterPanel);
-
-      expect(wrapper.text()).toContain('(10-12)');
+      expect(wrapper.findAll('.filter-label').at(-1).text()).toBe('Treats Autism');
     });
-
-    it('should show "Not set" when user age not set', () => {
+    it('omits the needs section without a profile', () => {
       wrapper = mount(FilterPanel);
-
-      const ageLabel = wrapper.findAll('.filter-checkbox')[3];
-      expect(ageLabel.text()).toContain('(Not set)');
-    });
-
-    it('should disable diagnosis filter when no user diagnosis set', () => {
-      wrapper = mount(FilterPanel);
-
-      const diagnosisCheckbox = wrapper.findAll('.filter-checkbox input')[4];
-      expect(diagnosisCheckbox.attributes('disabled')).toBeDefined();
-    });
-
-    it('should enable diagnosis filter when user diagnosis is set', () => {
-      filterStore.userData.diagnosis = 'Autism';
-
-      wrapper = mount(FilterPanel);
-
-      const diagnosisCheckbox = wrapper.findAll('.filter-checkbox input')[4];
-      expect(diagnosisCheckbox.attributes('disabled')).toBeUndefined();
-    });
-
-    it('should disable therapy filter when no user therapy set', () => {
-      wrapper = mount(FilterPanel);
-
-      const therapyCheckbox = wrapper.findAll('.filter-checkbox input')[5];
-      expect(therapyCheckbox.attributes('disabled')).toBeDefined();
-    });
-
-    it('should enable therapy filter when user therapy is set', () => {
-      filterStore.userData.therapy = 'ABA';
-
-      wrapper = mount(FilterPanel);
-
-      const therapyCheckbox = wrapper.findAll('.filter-checkbox input')[5];
-      expect(therapyCheckbox.attributes('disabled')).toBeUndefined();
+      expect(wrapper.text()).not.toContain('Filter by My Needs');
+      expect(wrapper.findAll('input')).toHaveLength(INSURANCE_BUCKETS.length);
     });
   });
 
@@ -346,7 +285,9 @@ describe('FilterPanel', () => {
       await checkbox.setValue(true);
       await nextTick();
 
+      expect(filterStore.filterOptions.insuranceTypes).toEqual([]);
       await wrapper.find('.btn-apply').trigger('click');
+      expect(filterStore.filterOptions.insuranceTypes).toEqual(['Medi-Cal']);
 
       expect(wrapper.emitted('apply')).toBeTruthy();
     });
@@ -384,7 +325,7 @@ describe('FilterPanel', () => {
     it('should not show summary when no filters active', () => {
       wrapper = mount(FilterPanel);
 
-      expect(wrapper.find('.filters-summary').exists()).toBe(false);
+      expect(wrapper.find('.active-filters').exists()).toBe(false);
     });
 
     it('should show summary when filters are active', async () => {
@@ -394,7 +335,7 @@ describe('FilterPanel', () => {
       await checkbox.setValue(true);
       await nextTick();
 
-      expect(wrapper.find('.filters-summary').exists()).toBe(true);
+      expect(wrapper.find('.active-filters').exists()).toBe(true);
     });
 
     it('should not show summary when showSummary is false', async () => {
@@ -408,14 +349,14 @@ describe('FilterPanel', () => {
       await checkbox.setValue(true);
       await nextTick();
 
-      expect(wrapper.find('.filters-summary').exists()).toBe(false);
+      expect(wrapper.find('.active-filters').exists()).toBe(false);
     });
 
     it('should display active filter chips', async () => {
       wrapper = mount(FilterPanel);
 
       wrapper.vm.localFilters.acceptsInsurance = true;
-      wrapper.vm.localFilters.acceptsRegionalCenter = true;
+      wrapper.vm.localFilters.matchesAge = true;
       await nextTick();
 
       const chips = wrapper.findAll('.filter-chip');
@@ -437,8 +378,7 @@ describe('FilterPanel', () => {
   });
 
   describe('Store Integration', () => {
-    it('should call filterStore.toggleFilter when filter changes', async () => {
-      const toggleSpy = vi.spyOn(filterStore, 'toggleFilter');
+    it('should update store parameters when filter changes', async () => {
 
       wrapper = mount(FilterPanel);
 
@@ -446,17 +386,17 @@ describe('FilterPanel', () => {
       await checkbox.setValue(true);
       await nextTick();
 
-      expect(toggleSpy).toHaveBeenCalled();
+      expect(filterStore.filterParams).toEqual({ insuranceTypes: ['Medi-Cal'] });
     });
 
     it('should sync with store when store changes externally', async () => {
       wrapper = mount(FilterPanel);
 
       // Change store directly
-      filterStore.toggleFilter('acceptsInsurance', true);
+      filterStore.toggleInsuranceType('Medi-Cal');
       await nextTick();
 
-      const insuranceCheckbox = wrapper.findAll('.filter-checkbox input')[0];
+      const insuranceCheckbox = wrapper.findAll('.filter-option input')[0];
       expect(insuranceCheckbox.element.checked).toBe(true);
     });
   });
@@ -465,8 +405,6 @@ describe('FilterPanel', () => {
     it('should use default prop values', () => {
       wrapper = mount(FilterPanel);
 
-      expect(wrapper.vm.startCollapsed).toBe(false);
-      expect(wrapper.vm.showCollapseToggle).toBe(true);
       expect(wrapper.vm.showFavorites).toBe(false);
       expect(wrapper.vm.showSummary).toBe(true);
       expect(wrapper.vm.manualApply).toBe(false);
@@ -475,16 +413,12 @@ describe('FilterPanel', () => {
     it('should accept custom prop values', () => {
       wrapper = mount(FilterPanel, {
         props: {
-          startCollapsed: true,
-          showCollapseToggle: false,
           showFavorites: true,
           showSummary: false,
           manualApply: true
         }
       });
 
-      expect(wrapper.vm.startCollapsed).toBe(true);
-      expect(wrapper.vm.showCollapseToggle).toBe(false);
       expect(wrapper.vm.showFavorites).toBe(true);
       expect(wrapper.vm.showSummary).toBe(false);
       expect(wrapper.vm.manualApply).toBe(true);

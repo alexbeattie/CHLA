@@ -299,9 +299,9 @@ export default {
 
         if (!insuranceData) return [];
 
-        // Split by comma
+        // Legacy imports use either comma or pipe delimiters.
         return insuranceData
-          .split(",")
+          .split(/[,|]/)
           .map((type) => type.trim().replace(/^"|"$/g, "")) // Remove quotes
           .filter((type) => type.length > 0);
       }

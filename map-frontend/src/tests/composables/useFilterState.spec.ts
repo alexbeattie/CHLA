@@ -19,7 +19,7 @@ describe('useFilterState', () => {
   describe('Initialization', () => {
     it('should initialize with all filters disabled', () => {
       expect(composable.filterOptions.value.acceptsInsurance).toBe(false);
-      expect(composable.filterOptions.value.acceptsRegionalCenter).toBe(false);
+      expect(composable.filterOptions.value).not.toHaveProperty('acceptsRegionalCenter');
       expect(composable.filterOptions.value.acceptsPrivatePay).toBe(false);
       expect(composable.filterOptions.value.matchesAge).toBe(false);
       expect(composable.filterOptions.value.matchesDiagnosis).toBe(false);
@@ -53,14 +53,14 @@ describe('useFilterState', () => {
     });
 
     it('should enforce mutual exclusivity for insurance filters', () => {
-      // Enable regional center
-      composable.toggleFilter('acceptsRegionalCenter');
-      expect(composable.filterOptions.value.acceptsRegionalCenter).toBe(true);
+      // Enable private pay
+      composable.toggleFilter('acceptsPrivatePay');
+      expect(composable.filterOptions.value.acceptsPrivatePay).toBe(true);
 
-      // Enable insurance (should disable regional center)
+      // Enable insurance (should disable private pay)
       composable.toggleFilter('acceptsInsurance');
       expect(composable.filterOptions.value.acceptsInsurance).toBe(true);
-      expect(composable.filterOptions.value.acceptsRegionalCenter).toBe(false);
+      expect(composable.filterOptions.value.acceptsPrivatePay).toBe(false);
 
       // Enable private pay (should disable insurance)
       composable.toggleFilter('acceptsPrivatePay');
@@ -75,7 +75,7 @@ describe('useFilterState', () => {
       // Disable insurance
       composable.toggleFilter('acceptsInsurance');
       expect(composable.filterOptions.value.acceptsInsurance).toBe(false);
-      expect(composable.filterOptions.value.acceptsRegionalCenter).toBe(false);
+      expect(composable.filterOptions.value).not.toHaveProperty('acceptsRegionalCenter');
       expect(composable.filterOptions.value.acceptsPrivatePay).toBe(false);
     });
   });
@@ -93,10 +93,10 @@ describe('useFilterState', () => {
       // Note: setFilter doesn't enforce mutual exclusivity
       // This is intentional for programmatic control
       composable.setFilter('acceptsInsurance', true);
-      composable.setFilter('acceptsRegionalCenter', true);
+      composable.setFilter('acceptsPrivatePay', true);
 
       expect(composable.filterOptions.value.acceptsInsurance).toBe(true);
-      expect(composable.filterOptions.value.acceptsRegionalCenter).toBe(true);
+      expect(composable.filterOptions.value.acceptsPrivatePay).toBe(true);
     });
   });
 
@@ -176,11 +176,10 @@ describe('useFilterState', () => {
       expect(params.insurance).toBe('insurance');
     });
 
-    it('should include regional center filter', () => {
-      composable.toggleFilter('acceptsRegionalCenter');
-      const params = composable.buildFilterParams();
-
-      expect(params.insurance).toBe('regional center');
+    it('does not send a center assignment as a payment type', () => {
+      composable.updateUserData({ insurance: 'Regional Center' });
+      composable.applyOnboardingFilters();
+      expect(composable.buildFilterParams()).toEqual({ insurance: 'insurance' });
     });
 
     it('should include private pay filter', () => {
@@ -246,18 +245,18 @@ describe('useFilterState', () => {
 
       composable.applyOnboardingFilters();
 
-      expect(composable.filterOptions.value.acceptsRegionalCenter).toBe(true);
+      expect(composable.filterOptions.value.acceptsInsurance).toBe(true);
       expect(composable.filterOptions.value.matchesAge).toBe(true);
       expect(composable.filterOptions.value.matchesDiagnosis).toBe(true);
       expect(composable.filterOptions.value.matchesTherapy).toBe(true);
     });
 
-    it('should detect regional center insurance', () => {
+    it('should avoid a separate regional center payment toggle', () => {
       composable.updateUserData({ insurance: 'regional center' });
       composable.applyOnboardingFilters();
 
-      expect(composable.filterOptions.value.acceptsRegionalCenter).toBe(true);
-      expect(composable.filterOptions.value.acceptsInsurance).toBe(false);
+      expect(composable.filterOptions.value.acceptsInsurance).toBe(true);
+      expect(composable.filterOptions.value).not.toHaveProperty('acceptsRegionalCenter');
       expect(composable.filterOptions.value.acceptsPrivatePay).toBe(false);
     });
 
@@ -267,7 +266,7 @@ describe('useFilterState', () => {
 
       expect(composable.filterOptions.value.acceptsPrivatePay).toBe(true);
       expect(composable.filterOptions.value.acceptsInsurance).toBe(false);
-      expect(composable.filterOptions.value.acceptsRegionalCenter).toBe(false);
+      expect(composable.filterOptions.value).not.toHaveProperty('acceptsRegionalCenter');
     });
 
     it('should detect general insurance', () => {
@@ -275,7 +274,7 @@ describe('useFilterState', () => {
       composable.applyOnboardingFilters();
 
       expect(composable.filterOptions.value.acceptsInsurance).toBe(true);
-      expect(composable.filterOptions.value.acceptsRegionalCenter).toBe(false);
+      expect(composable.filterOptions.value).not.toHaveProperty('acceptsRegionalCenter');
       expect(composable.filterOptions.value.acceptsPrivatePay).toBe(false);
     });
 
@@ -283,7 +282,7 @@ describe('useFilterState', () => {
       composable.updateUserData({ insurance: 'Regional Center' });
       composable.applyOnboardingFilters();
 
-      expect(composable.filterOptions.value.acceptsRegionalCenter).toBe(true);
+      expect(composable.filterOptions.value.acceptsInsurance).toBe(true);
       expect(composable.filterOptions.value.matchesAge).toBe(false);
       expect(composable.filterOptions.value.matchesDiagnosis).toBe(false);
     });

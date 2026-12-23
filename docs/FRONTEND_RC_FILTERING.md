@@ -289,7 +289,7 @@ After implementing frontend changes:
   - Update template to show regional center info
 
 **Data Files:**
-- `/Users/alexbeattie/Developer/CHLA/map-frontend/src/assets/all-zip-codes-los-angeles.geojson` (existing ZIP boundaries)
+- `map-frontend/src/assets/all-zip-codes-los-angeles.geojson` (optional ZIP visualization, see [generation instructions](ZIP_OVERLAY.md))
 
 ---
 

@@ -111,10 +111,10 @@ export const useProviderStore = defineStore('provider', () => {
         // Use comprehensive search for address/coordinate searches
         url = `${apiBaseUrl.value}/api/providers-v2/comprehensive_search/`;
 
-        if (params.lat && params.lng) {
+        if (params.lat != null && params.lng != null) {
           queryParams.append('lat', params.lat.toString());
           queryParams.append('lng', params.lng.toString());
-          queryParams.append('radius', (params.radius || 50).toString());
+          queryParams.append('radius', (params.radius ?? 50).toString());
         }
 
         if (params.searchText) {

@@ -575,7 +575,7 @@ describe('ProviderCard', () => {
       expect(wrapper.vm.distance).toBe(null);
       expect(wrapper.vm.showInsurance).toBe(true);
       expect(wrapper.vm.showTherapies).toBe(true);
-      expect(wrapper.vm.showAgeGroups).toBe(false);
+      expect(wrapper.vm.showAgeGroups).toBe(true);
       expect(wrapper.vm.maxTherapiesToShow).toBe(3);
     });
 

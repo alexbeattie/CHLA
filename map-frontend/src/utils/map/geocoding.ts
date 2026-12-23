@@ -85,6 +85,11 @@ export async function geocodeAddress(
     }
 
     const feature = data.features[0];
+    // A fuzzy postcode match must not move a clinician search to another ZIP.
+    if (options.types?.length === 1 && options.types[0] === 'postcode' &&
+        feature.text !== address) return null;
+    if (!Array.isArray(feature.center) || feature.center.length !== 2 ||
+        !feature.center.every(Number.isFinite)) return null;
     const [lng, lat] = feature.center;
 
     const result: GeocodeResult = {
