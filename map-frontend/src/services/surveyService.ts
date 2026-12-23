@@ -1,17 +1,16 @@
 const API_BASE = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000'
 
 export type Rating = 1 | 2 | 3 | 4 | 5
-export type DiagnosisStatus = '' | 'under_evaluation' | 'not_yet_diagnosed'
 
 export interface SurveyPayload {
+  survey_version: 2
   diagnosis: string
-  diagnosis_status: DiagnosisStatus
   ease_of_use: Rating | null
   helpfulness: Rating | null
-  difficulty_before: Rating | null
-  confidence_after: Rating | null
+  information_improvement: Rating | null
+  confidence_improvement: Rating | null
   needs_addressed: Rating | null
-  experience_before: string
+  previous_resources: string
   unmet_needs: string
   improvements: string
   additional_comments: string

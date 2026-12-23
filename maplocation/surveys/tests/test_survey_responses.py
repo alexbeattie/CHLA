@@ -10,6 +10,7 @@ from rest_framework.test import APIClient
 
 from surveys.admin import SurveyResponseAdmin
 from surveys.models import SurveyResponse
+from surveys.notifications import format_survey_email
 
 SURVEY_URL = "/api/surveys/responses/"
 
@@ -108,7 +109,9 @@ def test_configured_notification_emails_the_full_response(
 
 
 @override_settings(SURVEY_NOTIFY_EMAILS="", SURVEY_FROM_EMAIL="")
-def test_unconfigured_notification_does_not_call_ses(django_capture_on_commit_callbacks):
+def test_unconfigured_notification_does_not_call_ses(
+    django_capture_on_commit_callbacks,
+):
     with patch("surveys.notifications.boto3.client") as client:
         with django_capture_on_commit_callbacks(execute=True):
             assert post(full_survey()).status_code == 201
@@ -157,4 +160,125 @@ def test_admin_csv_download_includes_labels():
     assert (
         second[header.index("Evaluation or diagnosis status")]
         == "Currently undergoing an evaluation"
+    )
+
+
+def pilot_survey(**answers):
+    return {"survey_version": 2, "locale": "es", "platform": "ios", **answers}
+
+
+@pytest.mark.parametrize(
+    "field, value",
+    [
+        ("previous_resources", "Una guía de recursos"),
+        ("information_improvement", 1),
+        ("confidence_improvement", 5),
+        ("helpfulness", 4),
+    ],
+)
+def test_single_pilot_answer_is_enough(field, value):
+    response = post(pilot_survey(**{field: value}))
+    assert response.status_code == 201
+    saved = SurveyResponse.objects.get()
+    assert saved.survey_version == 2
+    assert getattr(saved, field) == value
+    assert saved.difficulty_before is None
+    assert saved.confidence_after is None
+    assert saved.diagnosis_status == ""
+
+
+@pytest.mark.parametrize(
+    "payload",
+    [
+        pilot_survey(),
+        pilot_survey(previous_resources="    "),
+        pilot_survey(information_improvement=0),
+        pilot_survey(confidence_improvement=6),
+        pilot_survey(previous_resources="a" * 4001),
+        pilot_survey(survey_version=3, helpfulness=4),
+        pilot_survey(helpfulness=1, diagnosis_status="under_evaluation"),
+        pilot_survey(confidence_after=2, confidence_improvement=4),
+        pilot_survey(difficulty_before=2, information_improvement=1),
+        pilot_survey(experience_before="Before"),
+        full_survey(information_improvement=3),
+        full_survey(confidence_improvement=5),
+        full_survey(previous_resources="Before"),
+    ],
+)
+def test_rejects_invalid_and_mixed_survey_versions(payload):
+    assert post(payload).status_code == 400
+    assert not SurveyResponse.objects.exists()
+
+
+@pytest.fixture
+def original_and_pilot():
+    assert post(full_survey()).status_code == 201
+    assert (
+        post(
+            pilot_survey(
+                platform="android",
+                information_improvement=1,
+                confidence_improvement=4,
+                previous_resources="School and a directory",
+            )
+        ).status_code
+        == 201
+    )
+    return tuple(SurveyResponse.objects.order_by("pk"))
+
+
+def test_emails_only_show_questions_from_the_submitted_version(original_and_pilot):
+    legacy, pilot = original_and_pilot
+    old_message = format_survey_email(legacy)
+    assert "Evaluation or diagnosis status" in old_message
+    assert "Very difficult" in old_message
+    assert "Very confident" in old_message
+    assert "Improvement" not in old_message
+
+    message = format_survey_email(pilot)
+    assert "Survey version: 2" in message
+    assert "Evaluation or diagnosis status" not in message
+    assert "Before KiNDD" not in message
+    assert "Very confident" not in message
+    assert "Improvement in finding information" in message
+    assert "Improvement in confidence" in message
+    assert "Very much" in message
+    assert "School and a directory" in message
+
+
+def test_admin_shows_only_the_submitted_form(original_and_pilot):
+    legacy, pilot = original_and_pilot
+    model_admin = SurveyResponseAdmin(SurveyResponse, admin.site)
+    request = RequestFactory().get("/")
+    request.user = User(is_staff=True, is_superuser=True)
+    old = model_admin.get_fields(request, legacy)
+    new = model_admin.get_fields(request, pilot)
+    assert "diagnosis_status" in old and "diagnosis_status" not in new
+    assert "confidence_after" in old and "confidence_after" not in new
+    assert "confidence_improvement" not in old and "confidence_improvement" in new
+
+
+def test_csv_separates_improvement_scores_from_original_answers(original_and_pilot):
+    report = SurveyResponseAdmin(SurveyResponse, admin.site).download_csv(
+        RequestFactory().post("/"), SurveyResponse.objects.all()
+    )
+    old, new = csv.DictReader(io.StringIO(report.content.decode("utf-8-sig")))
+    assert (
+        list(old).index("survey_version") == list(old).index("Additional comments") + 1
+    )
+    assert old["survey_version"] == "1"
+    assert new["survey_version"] == "2"
+    before = "Before KiNDD, how difficult was it to find information?"
+    improvement = "Improvement in finding information about developmental services"
+    assert old[before] == "1 - Very difficult"
+    assert new[before] == ""
+    assert old[improvement] == ""
+    assert new[improvement] == "1 - Not at all"
+    assert (
+        new["Improvement in confidence finding and accessing developmental services"]
+        == "4 - Very much"
+    )
+    assert (
+        new["Resources previously used to find developmental services"]
+        == "School and a directory"
     )

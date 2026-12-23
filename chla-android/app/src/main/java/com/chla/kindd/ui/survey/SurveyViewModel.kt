@@ -3,7 +3,6 @@ package com.chla.kindd.ui.survey
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.chla.kindd.BuildConfig
-import com.chla.kindd.data.survey.DiagnosisStatus
 import com.chla.kindd.data.survey.SurveyAnswers
 import com.chla.kindd.data.survey.SurveyRatingQuestion
 import com.chla.kindd.data.survey.SurveyRepository
@@ -58,14 +57,6 @@ class SurveyViewModel @Inject constructor(
                 answers.ratings + (question to rating)
             }
             answers.copy(ratings = ratings)
-        }
-    }
-
-    fun toggleDiagnosisStatus(status: DiagnosisStatus) {
-        updateAnswers { answers ->
-            answers.copy(
-                diagnosisStatus = status.takeUnless { it == answers.diagnosisStatus }
-            )
         }
     }
 

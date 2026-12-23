@@ -25,6 +25,7 @@ CONFIDENCE_LABELS = (
     "Very confident",
     "Extremely confident",
 )
+IMPROVEMENT_LABELS = ("Not at all", "Slightly", "Moderately", "Very much", "Extremely")
 EXTENT_LABELS = (
     "Not at all",
     "A little",
@@ -41,7 +42,25 @@ def likert_field():
 
 
 class SurveyResponse(models.Model):
-    """One anonymous family survey submission. Holds no contact or location data."""
+    """One family survey submission, with the questions used at submission time."""
+
+    class Version(models.IntegerChoices):
+        ORIGINAL = 1, "Original"
+        IMPROVEMENT = 2, "Improvement"
+
+    EXCLUDED_FIELDS = {
+        Version.ORIGINAL: {
+            "information_improvement",
+            "confidence_improvement",
+            "previous_resources",
+        },
+        Version.IMPROVEMENT: {
+            "diagnosis_status",
+            "difficulty_before",
+            "confidence_after",
+            "experience_before",
+        },
+    }
 
     class DiagnosisStatus(models.TextChoices):
         UNDER_EVALUATION = "under_evaluation", "Currently undergoing an evaluation"
@@ -52,6 +71,11 @@ class SurveyResponse(models.Model):
         IOS = "ios", "iPhone"
         ANDROID = "android", "Android"
 
+    # Existing rows and older clients have no version. Keep database defaults
+    # so the previous API can still insert responses during a rolling upgrade.
+    survey_version = models.PositiveSmallIntegerField(
+        choices=Version.choices, default=Version.ORIGINAL, db_default=Version.ORIGINAL
+    )
     diagnosis = models.TextField(blank=True, max_length=1000)
     diagnosis_status = models.CharField(
         max_length=32, blank=True, choices=DiagnosisStatus.choices
@@ -60,8 +84,11 @@ class SurveyResponse(models.Model):
     helpfulness = likert_field()
     difficulty_before = likert_field()
     confidence_after = likert_field()
+    information_improvement = likert_field()
+    confidence_improvement = likert_field()
     needs_addressed = likert_field()
     experience_before = models.TextField(blank=True, max_length=4000)
+    previous_resources = models.TextField(blank=True, max_length=4000, db_default="")
     unmet_needs = models.TextField(blank=True, max_length=4000)
     improvements = models.TextField(blank=True, max_length=4000)
     additional_comments = models.TextField(blank=True, max_length=4000)
@@ -75,11 +102,14 @@ class SurveyResponse(models.Model):
         "helpfulness": HELPFULNESS_LABELS,
         "difficulty_before": EASE_LABELS,
         "confidence_after": CONFIDENCE_LABELS,
+        "information_improvement": IMPROVEMENT_LABELS,
+        "confidence_improvement": IMPROVEMENT_LABELS,
         "needs_addressed": EXTENT_LABELS,
     }
     TEXT_FIELDS = (
         "diagnosis",
         "experience_before",
+        "previous_resources",
         "unmet_needs",
         "improvements",
         "additional_comments",

@@ -2,7 +2,6 @@ import { computed, reactive, ref, watch } from "vue";
 import {
   submitSurvey,
   SurveySubmitError,
-  type DiagnosisStatus,
   type Rating,
   type SurveyPayload,
 } from "@/services/surveyService";
@@ -10,13 +9,21 @@ import {
 export const RATING_QUESTIONS = [
   { field: "ease_of_use", key: "easeOfUse", scale: "ease" },
   { field: "helpfulness", key: "helpfulness", scale: "helpfulness" },
-  { field: "difficulty_before", key: "difficultyBefore", scale: "ease" },
-  { field: "confidence_after", key: "confidenceAfter", scale: "confidence" },
+  {
+    field: "information_improvement",
+    key: "informationImprovement",
+    scale: "improvement",
+  },
+  {
+    field: "confidence_improvement",
+    key: "confidenceImprovement",
+    scale: "improvement",
+  },
   { field: "needs_addressed", key: "needsAddressed", scale: "extent" },
 ] as const;
 
 export const OPEN_QUESTIONS = [
-  { field: "experience_before", key: "experienceBefore" },
+  { field: "previous_resources", key: "previousResources" },
   { field: "unmet_needs", key: "unmetNeeds" },
   { field: "improvements", key: "improvements" },
   { field: "additional_comments", key: "additionalComments" },
@@ -27,7 +34,6 @@ type OpenField = (typeof OPEN_QUESTIONS)[number]["field"];
 
 export type SurveyAnswers = {
   diagnosis: string;
-  diagnosis_status: DiagnosisStatus;
 } & Record<RatingField, Rating | null> &
   Record<OpenField, string>;
 
@@ -42,13 +48,12 @@ export type SurveyStatus =
 export function emptyAnswers(): SurveyAnswers {
   return {
     diagnosis: "",
-    diagnosis_status: "",
     ease_of_use: null,
     helpfulness: null,
-    difficulty_before: null,
-    confidence_after: null,
+    information_improvement: null,
+    confidence_improvement: null,
     needs_addressed: null,
-    experience_before: "",
+    previous_resources: "",
     unmet_needs: "",
     improvements: "",
     additional_comments: "",
@@ -66,9 +71,14 @@ export function buildSurveyPayload(
   locale: string
 ): SurveyPayload {
   return {
-    ...answers,
+    survey_version: 2,
     diagnosis: answers.diagnosis.trim(),
-    experience_before: answers.experience_before.trim(),
+    ease_of_use: answers.ease_of_use,
+    helpfulness: answers.helpfulness,
+    information_improvement: answers.information_improvement,
+    confidence_improvement: answers.confidence_improvement,
+    needs_addressed: answers.needs_addressed,
+    previous_resources: answers.previous_resources.trim(),
     unmet_needs: answers.unmet_needs.trim(),
     improvements: answers.improvements.trim(),
     additional_comments: answers.additional_comments.trim(),

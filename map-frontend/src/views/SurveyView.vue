@@ -23,6 +23,10 @@
         novalidate
         @submit.prevent="submit(locale)"
       >
+        <p id="survey-privacy" class="survey-privacy">
+          {{ t("survey.privacy") }}
+        </p>
+
         <div class="survey-question">
           <label for="survey-diagnosis">{{
             t("survey.questions.diagnosis")
@@ -32,41 +36,10 @@
             v-model="answers.diagnosis"
             type="text"
             class="survey-field"
+            aria-describedby="survey-privacy"
             maxlength="1000"
           />
         </div>
-
-        <fieldset class="survey-question">
-          <legend>{{ t("survey.questions.diagnosisStatus") }}</legend>
-          <div class="choice-group">
-            <label
-              v-for="value in DIAGNOSIS_STATUSES"
-              :key="value"
-              class="choice"
-            >
-              <input
-                :id="`survey-status-${value}`"
-                v-model="answers.diagnosis_status"
-                class="choice-input"
-                type="radio"
-                name="diagnosis_status"
-                :value="value"
-              />
-              <span class="choice-mark" aria-hidden="true"></span>
-              <span class="choice-label">{{
-                t(`survey.diagnosisStatus.${value}`)
-              }}</span>
-            </label>
-            <button
-              v-if="answers.diagnosis_status"
-              type="button"
-              class="survey-clear"
-              @click="answers.diagnosis_status = ''"
-            >
-              {{ t("survey.clear") }}
-            </button>
-          </div>
-        </fieldset>
 
         <fieldset
           v-for="question in RATING_QUESTIONS"
@@ -114,6 +87,7 @@
             :id="`survey-${question.field}`"
             v-model="answers[question.field]"
             class="survey-field"
+            aria-describedby="survey-privacy"
             rows="4"
             maxlength="4000"
           ></textarea>
@@ -144,7 +118,6 @@ import {
 
 useSeo({ path: "/survey" });
 
-const DIAGNOSIS_STATUSES = ["under_evaluation", "not_yet_diagnosed"];
 const STATUS_MESSAGE_KEYS = {
   empty: "survey.empty",
   error: "survey.error",
@@ -208,6 +181,13 @@ const statusMessage = computed(() => {
   max-width: 38rem;
   font-size: 0.95rem;
   line-height: 1.45;
+}
+
+.survey-privacy {
+  margin: 0 0 1.25rem;
+  font-size: 0.95rem;
+  line-height: 1.45;
+  color: #004877;
 }
 
 .survey-question {

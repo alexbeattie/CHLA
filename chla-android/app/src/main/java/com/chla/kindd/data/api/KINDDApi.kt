@@ -143,19 +143,17 @@ data class AssistantResponseReportResponse(
 /** The backend rejects unknown keys, so this must stay limited to the published contract. */
 data class SurveyResponseRequest(
     val diagnosis: String? = null,
-    @com.google.gson.annotations.SerializedName("diagnosis_status")
-    val diagnosisStatus: String? = null,
     @com.google.gson.annotations.SerializedName("ease_of_use")
     val easeOfUse: Int? = null,
     val helpfulness: Int? = null,
-    @com.google.gson.annotations.SerializedName("difficulty_before")
-    val difficultyBefore: Int? = null,
-    @com.google.gson.annotations.SerializedName("confidence_after")
-    val confidenceAfter: Int? = null,
+    @com.google.gson.annotations.SerializedName("information_improvement")
+    val informationImprovement: Int? = null,
+    @com.google.gson.annotations.SerializedName("confidence_improvement")
+    val confidenceImprovement: Int? = null,
     @com.google.gson.annotations.SerializedName("needs_addressed")
     val needsAddressed: Int? = null,
-    @com.google.gson.annotations.SerializedName("experience_before")
-    val experienceBefore: String? = null,
+    @com.google.gson.annotations.SerializedName("previous_resources")
+    val previousResources: String? = null,
     @com.google.gson.annotations.SerializedName("unmet_needs")
     val unmetNeeds: String? = null,
     val improvements: String? = null,
@@ -163,6 +161,8 @@ data class SurveyResponseRequest(
     val additionalComments: String? = null,
     val locale: String,
     val platform: String = "android",
+    @com.google.gson.annotations.SerializedName("survey_version")
+    val surveyVersion: Int = 2,
     @com.google.gson.annotations.SerializedName("app_version")
     val appVersion: String
 )

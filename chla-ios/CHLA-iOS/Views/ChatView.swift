@@ -434,6 +434,7 @@ struct ChatView: View {
                 ProviderDetailView(provider: provider)
                     .kinddSheet()
             }
+            #if !KINDD_PILOT
             // Step 1: Choose what type of document to analyze
             .sheet(isPresented: $showingAttachmentTypeSheet, onDismiss: {
                 // Only show source options if user actually selected a type (not cancelled)
@@ -480,6 +481,7 @@ struct ChatView: View {
                     }
                 }
             }
+            #endif
             .onAppear {
                 // Skip location and other permission/side-effect work in previews
                 guard !PreviewEnv.isPreview else { return }
@@ -662,6 +664,7 @@ struct ChatView: View {
         }
     }
 
+    #if !KINDD_PILOT
     // MARK: - Image Analysis
 
     private func analyzeSelectedImage(type: ImageAnalysisType) {
@@ -676,8 +679,10 @@ struct ChatView: View {
             await llmService.analyzeImage(imageData, type: type)
         }
     }
+    #endif
 }
 
+#if !KINDD_PILOT
 // MARK: - Identifiable Image Wrapper
 
 struct IdentifiableImage: Identifiable {
@@ -920,6 +925,7 @@ struct AttachmentTypeButton: View {
         }
     }
 }
+#endif
 
 // MARK: - Welcome Card
 
@@ -1961,6 +1967,7 @@ struct ChatInputBar: View {
             Divider()
 
             HStack(spacing: 8) {
+                #if !KINDD_PILOT
                 // Attachment button - opens type selection first
                 if let onAttachment = onAttachment {
                     Button(action: onAttachment) {
@@ -1978,6 +1985,7 @@ struct ChatInputBar: View {
                         Button("Cancel", role: .cancel) {}
                     }
                 }
+                #endif
 
                 // Text field with microphone button
                 HStack(spacing: 8) {
@@ -2663,6 +2671,7 @@ struct MarkdownTextView: View {
     }
 }
 
+#if !KINDD_PILOT
 // MARK: - Document Picker
 
 import UniformTypeIdentifiers
@@ -2723,6 +2732,7 @@ struct DocumentPicker: UIViewControllerRepresentable {
         // Note: documentPickerWasCancelled is called after auto-dismiss, no action needed
     }
 }
+#endif
 
 // Note: ShareSheet is defined in ContentView.swift
 

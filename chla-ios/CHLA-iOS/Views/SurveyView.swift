@@ -2,7 +2,7 @@
 //  SurveyView.swift
 //  CHLA-iOS
 //
-//  Anonymous feedback survey, reachable from Settings and About
+//  Family feedback survey, reachable from Settings and About
 //
 
 import SwiftUI
@@ -77,8 +77,8 @@ struct SurveyView: View {
     private let ratingSpecs: [RatingSpec] = [
         RatingSpec(question: .easeOfUse, questionKey: "easeOfUse", scale: "ease"),
         RatingSpec(question: .helpfulness, questionKey: "helpfulness", scale: "helpful"),
-        RatingSpec(question: .difficultyBefore, questionKey: "difficultyBefore", scale: "ease"),
-        RatingSpec(question: .confidenceAfter, questionKey: "confidenceAfter", scale: "confident"),
+        RatingSpec(question: .informationImprovement, questionKey: "informationImprovement", scale: "improvement"),
+        RatingSpec(question: .confidenceImprovement, questionKey: "confidenceImprovement", scale: "improvement"),
         RatingSpec(question: .needsAddressed, questionKey: "needsAddressed", scale: "extent")
     ]
 
@@ -124,24 +124,15 @@ struct SurveyView: View {
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
+
+                Text(L10n.Survey.privacyReminder)
+                    .font(.subheadline.weight(.medium))
+                    .fixedSize(horizontal: false, vertical: true)
             }
             .padding(.bottom, 4)
 
             questionCard(L10n.Survey.diagnosis) {
                 textField(L10n.Survey.diagnosis, text: $model.answers.diagnosis, lines: 1...3)
-            }
-
-            questionCard(L10n.Survey.diagnosisStatus) {
-                VStack(spacing: 8) {
-                    ForEach(SurveyDiagnosisStatus.allCases) { status in
-                        option(
-                            title: label(for: status),
-                            isSelected: model.answers.diagnosisStatus == status
-                        ) {
-                            model.answers.toggleDiagnosisStatus(status)
-                        }
-                    }
-                }
             }
 
             ForEach(ratingSpecs, id: \.question) { spec in
@@ -159,8 +150,8 @@ struct SurveyView: View {
                 }
             }
 
-            questionCard(L10n.Survey.experienceBefore) {
-                textField(L10n.Survey.experienceBefore, text: $model.answers.experienceBefore, lines: 3...8)
+            questionCard(L10n.Survey.previousResources) {
+                textField(L10n.Survey.previousResources, text: $model.answers.previousResources, lines: 3...8)
             }
             questionCard(L10n.Survey.unmetNeeds) {
                 textField(L10n.Survey.unmetNeeds, text: $model.answers.unmetNeeds, lines: 3...8)
@@ -239,13 +230,6 @@ struct SurveyView: View {
         .buttonStyle(.pressableCard)
         .accessibilityAddTraits(isSelected ? .isSelected : [])
         .accessibilityHint(isSelected ? L10n.Survey.clearHint : "")
-    }
-
-    private func label(for status: SurveyDiagnosisStatus) -> String {
-        switch status {
-        case .underEvaluation: return L10n.Survey.underEvaluation
-        case .notYetDiagnosed: return L10n.Survey.notYetDiagnosed
-        }
     }
 
     // MARK: - Submit

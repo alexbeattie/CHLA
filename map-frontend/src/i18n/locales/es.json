@@ -506,6 +506,7 @@
   "survey": {
     "title": "Encuesta de KiNDD Resource Navigator",
     "lead": "Sus respuestas nos ayudan a mejorar KiNDD para las familias. Todas las preguntas son opcionales y no le pedimos su nombre ni sus datos de contacto.",
+    "privacy": "Por favor, no incluya el nombre de su hijo, su fecha de nacimiento, datos de contacto ni otros detalles que puedan identificarlo en sus respuestas.",
     "clear": "Borrar",
     "submit": "Enviar encuesta",
     "submitting": "Enviando...",
@@ -516,20 +517,15 @@
     "backToMap": "Volver al mapa",
     "questions": {
       "diagnosis": "¿Cuál es el diagnóstico o los diagnósticos de su hijo, si tiene alguno?",
-      "diagnosisStatus": "Indique si su hijo está en proceso de evaluación o si aún no ha recibido un diagnóstico. (Opcional)",
       "easeOfUse": "¿Qué tan fácil fue navegar y usar KiNDD Resource Navigator?",
       "helpfulness": "¿Qué tan útil fue KiNDD Resource Navigator para identificar servicios o terapias del desarrollo relevantes para su hijo y su familia?",
-      "difficultyBefore": "Antes de usar KiNDD Resource Navigator, ¿qué tan difícil era encontrar información sobre servicios o terapias del desarrollo para su hijo?",
-      "confidenceAfter": "Después de usar KiNDD Resource Navigator, ¿qué tan seguro se siente de poder encontrar y acceder a servicios del desarrollo adecuados para su hijo?",
+      "informationImprovement": "¿Cuánto ha mejorado su capacidad para encontrar información sobre servicios o terapias del desarrollo para su hijo después de usar KiNDD?",
+      "confidenceImprovement": "¿Cuánto ha mejorado su confianza para encontrar y acceder a servicios del desarrollo para su hijo después de usar KiNDD?",
       "needsAddressed": "¿En qué medida le ayudó KiNDD Resource Navigator a identificar servicios que respondan a las necesidades de su hijo?",
-      "experienceBefore": "Describa su experiencia al buscar servicios del desarrollo para su hijo antes de usar KiNDD Resource Navigator. ¿Qué dificultades tuvo, si las hubo?",
+      "previousResources": "¿Qué otros recursos, si los hubiera, ha utilizado para encontrar servicios del desarrollo para su hijo?",
       "unmetNeeds": "¿Qué servicios o recursos todavía necesita su familia que le ha costado encontrar o conseguir?",
       "improvements": "¿Qué le gustaría que se agregara o mejorara en KiNDD Resource Navigator?",
       "additionalComments": "Comparta cualquier otro comentario sobre su experiencia con la aplicación."
-    },
-    "diagnosisStatus": {
-      "under_evaluation": "Actualmente en proceso de evaluación",
-      "not_yet_diagnosed": "Aún no ha recibido un diagnóstico"
     },
     "scales": {
       "ease": [
@@ -546,12 +542,12 @@
         "Muy útil",
         "Extremadamente útil"
       ],
-      "confidence": [
-        "Nada seguro",
-        "Un poco seguro",
-        "Moderadamente seguro",
-        "Muy seguro",
-        "Extremadamente seguro"
+      "improvement": [
+        "Nada",
+        "Un poco",
+        "Moderadamente",
+        "Mucho",
+        "Muchísimo"
       ],
       "extent": [
         "Nada",

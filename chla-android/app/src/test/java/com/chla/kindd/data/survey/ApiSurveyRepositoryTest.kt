@@ -10,6 +10,7 @@ import okhttp3.mockwebserver.MockWebServer
 import okhttp3.mockwebserver.SocketPolicy
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import retrofit2.Retrofit
 import retrofit2.converter.gson.GsonConverterFactory
@@ -41,8 +42,15 @@ class ApiSurveyRepositoryTest {
 
         val result = repository.submit(
             SurveyAnswers(
-                texts = mapOf(SurveyTextQuestion.DIAGNOSIS to "ADHD"),
-                ratings = mapOf(SurveyRatingQuestion.HELPFULNESS to 4)
+                texts = mapOf(
+                    SurveyTextQuestion.DIAGNOSIS to "ADHD",
+                    SurveyTextQuestion.PREVIOUS_RESOURCES to "School"
+                ),
+                ratings = mapOf(
+                    SurveyRatingQuestion.HELPFULNESS to 4,
+                    SurveyRatingQuestion.INFORMATION_IMPROVEMENT to 5,
+                    SurveyRatingQuestion.CONFIDENCE_IMPROVEMENT to 1
+                )
             ).toRequest(locale = "en", appVersion = "1.4.3")
         )
         val recorded = server.takeRequest()
@@ -52,11 +60,19 @@ class ApiSurveyRepositoryTest {
         assertEquals("POST", recorded.method)
         assertEquals("/api/surveys/responses/", recorded.path)
         assertEquals(
-            setOf("diagnosis", "helpfulness", "locale", "platform", "app_version"),
+            setOf(
+                "survey_version", "diagnosis", "helpfulness", "information_improvement",
+                "confidence_improvement", "previous_resources", "locale", "platform", "app_version"
+            ),
             json.keySet()
         )
+        assertTrue(json["survey_version"].asJsonPrimitive.isNumber)
+        assertEquals(2, json["survey_version"].asInt)
         assertEquals("ADHD", json["diagnosis"].asString)
         assertEquals(4, json["helpfulness"].asInt)
+        assertEquals(5, json["information_improvement"].asInt)
+        assertEquals(1, json["confidence_improvement"].asInt)
+        assertEquals("School", json["previous_resources"].asString)
         assertEquals("en", json["locale"].asString)
         assertEquals("android", json["platform"].asString)
         assertEquals("1.4.3", json["app_version"].asString)

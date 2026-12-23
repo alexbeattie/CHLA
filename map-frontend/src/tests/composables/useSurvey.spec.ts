@@ -21,40 +21,38 @@ describe("survey answers", () => {
     expect(hasAnyAnswer({ ...emptyAnswers(), diagnosis: "   " })).toBe(false);
     expect(hasAnyAnswer({ ...emptyAnswers(), needs_addressed: 2 })).toBe(true);
     expect(
-      hasAnyAnswer({ ...emptyAnswers(), diagnosis_status: "under_evaluation" })
+      hasAnyAnswer({ ...emptyAnswers(), previous_resources: "  School  " })
     ).toBe(true);
   });
 
   it("builds a payload with only contract keys, trimmed text, and null for skipped ratings", () => {
     const payload = buildSurveyPayload(
-      { ...emptyAnswers(), helpfulness: 5, unmet_needs: "  Feeding therapy  " },
+      {
+        ...emptyAnswers(),
+        helpfulness: 5,
+        information_improvement: 1,
+        confidence_improvement: 4,
+        previous_resources: "  School  ",
+        unmet_needs: "  Feeding therapy  ",
+      },
       "es"
     );
 
-    expect(Object.keys(payload).sort()).toEqual(
-      [
-        "additional_comments",
-        "app_version",
-        "confidence_after",
-        "diagnosis",
-        "diagnosis_status",
-        "difficulty_before",
-        "ease_of_use",
-        "experience_before",
-        "helpfulness",
-        "improvements",
-        "locale",
-        "needs_addressed",
-        "platform",
-        "unmet_needs",
-      ].sort()
-    );
-    expect(payload).toMatchObject({
-      helpfulness: 5,
+    expect(payload).toEqual({
+      survey_version: 2,
+      diagnosis: "",
       ease_of_use: null,
+      helpfulness: 5,
+      information_improvement: 1,
+      confidence_improvement: 4,
+      needs_addressed: null,
+      previous_resources: "School",
       unmet_needs: "Feeding therapy",
+      improvements: "",
+      additional_comments: "",
       locale: "es",
       platform: "web",
+      app_version: "",
     });
   });
 });
@@ -82,6 +80,7 @@ describe("useSurvey submit", () => {
     const [url, init] = fetchMock.mock.calls[0];
     expect(url).toMatch(/\/api\/surveys\/responses\/$/);
     expect(JSON.parse(init.body)).toMatchObject({
+      survey_version: 2,
       ease_of_use: 4,
       platform: "web",
     });

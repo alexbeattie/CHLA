@@ -21,6 +21,20 @@ class IntroSurveyStringParityTest {
     }
 
     @Test
+    fun bothLanguagesIncludeThePrivacyReminderAndFiveImprovementOptions() {
+        val expected = mapOf(
+            "values" to listOf("Not at all", "Slightly", "Moderately", "Very much", "Extremely"),
+            "values-es" to listOf("Nada", "Un poco", "Moderadamente", "Mucho", "Muchísimo")
+        )
+        for ((directory, labels) in expected) {
+            val strings = translatableStrings("src/main/res/$directory/strings.xml")
+            assertTrue(strings.getValue("survey_privacy_reminder").isNotBlank())
+            assertEquals(labels, (1..5).map { strings.getValue("survey_improvement_$it") })
+            assertFalse(strings.containsKey("survey_q_diagnosis_status"))
+        }
+    }
+
+    @Test
     fun spanishIntroLinkLabelsAppearInTheirBodies() {
         val spanish = translatableStrings("src/main/res/values-es/strings.xml")
         val english = translatableStrings("src/main/res/values/strings.xml")

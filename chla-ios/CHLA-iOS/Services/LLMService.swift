@@ -308,6 +308,7 @@ class LLMService: ObservableObject {
         return nil
     }
 
+    #if !KINDD_PILOT
     // MARK: - Image Analysis
 
     func analyzeImage(_ imageData: Data, type: ImageAnalysisType, prompt: String? = nil) async {
@@ -483,6 +484,7 @@ class LLMService: ObservableObject {
 
         return try JSONDecoder().decode(DocumentAnalysisResponse.self, from: data)
     }
+    #endif
 
     func exportConversation(userZipCode: String? = nil, regionalCenter: String? = nil) -> String {
         var export = "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n"

@@ -12,8 +12,11 @@ QUESTION_LABELS = {
     "helpfulness": "How helpful was KiNDD in identifying relevant services?",
     "difficulty_before": "Before KiNDD, how difficult was it to find information?",
     "confidence_after": "After KiNDD, how confident do you feel finding services?",
+    "information_improvement": "Improvement in finding information about developmental services",
+    "confidence_improvement": "Improvement in confidence finding and accessing developmental services",
     "needs_addressed": "Did KiNDD help identify services for your child's needs?",
     "experience_before": "Experience finding services before KiNDD",
+    "previous_resources": "Resources previously used to find developmental services",
     "unmet_needs": "Services or resources still needed",
     "improvements": "What to add or improve in KiNDD",
     "additional_comments": "Additional comments",
@@ -23,10 +26,13 @@ QUESTION_LABELS = {
 def format_survey_email(response):
     lines = [
         f"Submitted: {response.created_at:%Y-%m-%d %H:%M %Z}",
+        f"Survey version: {response.survey_version}",
         f"Platform: {response.get_platform_display()}  Language: {response.locale}",
         "",
     ]
     for field, label in QUESTION_LABELS.items():
+        if field in response.EXCLUDED_FIELDS[response.survey_version]:
+            continue
         if field in response.LIKERT_FIELDS:
             value = response.likert_label(field)
         elif field == "diagnosis_status":
