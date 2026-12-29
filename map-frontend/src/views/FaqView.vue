@@ -173,6 +173,7 @@ export default {
     const mapFaqs = computed(() => [
       { id: "map-1", question: t("faq.map1Q"), answer: t("faq.map1A") },
       { id: "map-2", question: t("faq.map2Q"), answer: t("faq.map2A") },
+      { id: "adaptive-sports", question: t("faq.adaptiveSportsQ"), answer: t("faq.adaptiveSportsA") },
     ]);
 
     return {

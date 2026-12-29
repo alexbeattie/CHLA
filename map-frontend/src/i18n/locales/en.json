@@ -273,7 +273,9 @@
     "map1Q": "How do I use the KINDD map?",
     "map1A": "<p>Using the map is easy:</p><ol><li>Enter your ZIP code or allow location access</li><li>Browse resources in your area</li><li>Use filters to narrow by therapy type, insurance, etc.</li><li>Click on a resource for details and contact info</li></ol>",
     "map2Q": "How are resources verified?",
-    "map2A": "<p>Our resources are verified through Regional Center vendor lists and direct outreach. We update information regularly, but always recommend calling to confirm details before your first visit.</p>"
+    "map2A": "<p>Our resources are verified through Regional Center vendor lists and direct outreach. We update information regularly, but always recommend calling to confirm details before your first visit.</p>",
+    "adaptiveSportsQ": "Where can I find adaptive youth sports?",
+    "adaptiveSportsA": "<p>PlayLA Adaptive Youth Sports offers free adaptive sports programming for ages 5–17 at locations across the City of Los Angeles. Check the <a href=\"https://adaptivesportsla.recreation.parks.lacity.gov/\">City of Los Angeles program page</a> for current locations, activity requirements, and registration.</p>"
   },
   "about": {
     "title": "About KiNDD - NDD Resource Navigator",
