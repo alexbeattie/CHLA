@@ -33,3 +33,11 @@ class RecreationSeedTests(SimpleTestCase):
             self.assertEqual(fields["location"].coords, (float(fields["longitude"]), float(fields["latitude"])))
             self.assertFalse(fields["therapy_types"])
             self.assertFalse(fields["diagnoses_treated"])
+
+    def test_transition_age_is_scoped_to_van_nuys_coaching(self):
+        swim, glendale, van_nuys = seed.RESOURCES
+        self.assertEqual(swim["website"], "https://www.swimscaape.com/locations--maps.html")
+        self.assertEqual(glendale["ages"], ["Children"])
+        self.assertEqual(van_nuys["ages"], ["Adults", "Transition coaching: 13 through young adulthood"])
+        self.assertIn("focus on adults", van_nuys["description"])
+        self.assertIn("Transition coaching serves ages 13", van_nuys["description"])

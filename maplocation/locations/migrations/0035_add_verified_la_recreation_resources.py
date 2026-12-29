@@ -43,14 +43,16 @@ RESOURCES = (
     {
         "key": "sai-connections-van-nuys",
         "name": "SAI Connections — Van Nuys",
-        "ages": ["Young adults and adults"],
+        # https://sai-connections.com/transition-to-adulthood/
+        "ages": ["Adults", "Transition coaching: 13 through young adulthood"],
         "email": "hello@sai-connections.com",
         "brand_keys": ("saiconnections",),
         "address": "6614 Van Nuys Blvd, Van Nuys, CA 91405",
         "phone": "818-822-8396",
         "website": "https://sai-connections.com/van-nuys/",
         "description": (
-            "Nonclinical educational, social and recreational programs for young adults and adults. "
+            "Nonclinical educational, social and recreational programs focus on adults. "
+            "Transition coaching serves ages 13 through young adulthood. "
             "Contact the provider for current program details. The map pin is approximate."
         ),
         "lat": "34.19110460",
