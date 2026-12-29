@@ -115,7 +115,16 @@
                 </div>
                 <div class="contact-item">
                   <i class="bi bi-geo-alt-fill"></i>
-                  <span>{{ rcData.address }}</span>
+                  <span>
+                    <strong v-if="rcData.visitorOffice">{{ $t("regionalCenter.allMail") }} </strong>
+                    {{ rcData.address }}
+                  </span>
+                </div>
+                <div v-if="rcData.visitorOffice" class="visitor-office">
+                  <h3>{{ $t("regionalCenter.visitorOffice") }}</h3>
+                  <p>{{ rcData.visitorOffice.address }}</p>
+                  <p>{{ $t("regionalCenter.sharedPhone", { phone: rcData.phoneFormatted }) }}</p>
+                  <a :href="rcData.visitorOffice.url">{{ $t("regionalCenter.officeAnnouncement") }}</a>
                 </div>
               </div>
             </div>
@@ -280,6 +289,18 @@
             </div>
           </div>
         </div>
+
+        <section v-if="rcData.earlyStartUrl" class="content-block early-start" aria-labelledby="early-start-title">
+          <h2 id="early-start-title">{{ $t("regionalCenter.earlyStartTitle") }}</h2>
+          <p>{{ $t("regionalCenter.earlyStartIntro") }}</p>
+          <p>
+            <a :href="rcData.earlyStartUrl">{{ $t("regionalCenter.firstStep", { name: rcData.shortName }) }}</a>
+          </p>
+          <p>{{ $t("regionalCenter.schoolRoute") }}</p>
+          <p><a href="https://www.dds.ca.gov/services/early-start/what-is-early-start/">{{ $t("regionalCenter.ddsGuide") }}</a></p>
+          <p>{{ $t("regionalCenter.geographicAssignmentText") }}</p>
+          <a href="https://www.dds.ca.gov/rc/lookup-rcs-by-county/">{{ $t("regionalCenter.ddsLookup") }}</a>
+        </section>
 
         <!-- How to Get Services -->
         <div class="content-block">
@@ -853,6 +874,17 @@ export default {
   padding: 1.5rem;
   background: #f8f9fa;
   border-radius: 8px;
+}
+
+.visitor-office {
+  border-top: 1px solid #ced4da;
+  padding-top: 1rem;
+}
+
+.early-start a,
+.visitor-office a {
+  color: #004877;
+  text-decoration: underline;
 }
 
 .contact-info h3 {
