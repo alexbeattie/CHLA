@@ -23,7 +23,7 @@ def _provider_dedup_key(name, phone):
 # from django.contrib.gis.measure import D
 from django_filters import rest_framework as django_filters
 from django_filters.rest_framework import DjangoFilterBackend
-from .hmgl_corrections import nearby_public_locations, public_addresses
+from .hmgl_corrections import STALE_WFREC, nearby_public_locations, public_addresses
 from .models import (
     LocationCategory,
     Location,
@@ -1760,7 +1760,7 @@ class HMGLLocationViewSet(viewsets.ReadOnlyModelViewSet):
 
         # Convert distance to miles for serializer
         for loc in locations:
-            if loc.calculated_distance:
+            if loc.calculated_distance is not None:
                 loc.calculated_distance = loc.calculated_distance.mi
 
         serializer = HMGLLocationSerializer(locations, many=True)
@@ -1898,7 +1898,7 @@ class HMGLLocationViewSet(viewsets.ReadOnlyModelViewSet):
         Returns: GeoJSON FeatureCollection with all locations
         """
         locations = HMGLLocation.objects.filter(
-            latitude__isnull=False, longitude__isnull=False
+            Q(latitude__isnull=False, longitude__isnull=False) | STALE_WFREC
         ).order_by("name")
 
         features = []

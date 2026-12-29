@@ -27,3 +27,24 @@ describe('FAQ sensory outings', () => {
     wrapper.unmount();
   });
 });
+
+describe('Adaptive sports FAQ', () => {
+  it.each([
+    ['en', 'adaptive youth sports', 'free', '5–17', 'activity requirements'],
+    ['es', 'deportes adaptados', 'gratuitas', '5 a 17', 'requisitos de cada actividad'],
+  ])('opens the citywide PlayLA registration resource in %s', async (locale, question, cost, ages, requirements) => {
+    const wrapper = mount(FaqView, {
+      global: {
+        plugins: [createI18n({ legacy: false, locale, messages: { en, es } })],
+        stubs: { RouterLink: true },
+      },
+    });
+    const item = wrapper.findAll('.faq-item').find(item => item.get('button').text().includes(question))!;
+    await item.get('button').trigger('click');
+    expect(item.get('button').attributes('aria-expanded')).toBe('true');
+    const answer = item.get('.faq-answer');
+    for (const detail of ['PlayLA', cost, ages, requirements]) expect(answer.text()).toContain(detail);
+    expect(answer.get('a').attributes('href')).toBe('https://adaptivesportsla.recreation.parks.lacity.gov/');
+    wrapper.unmount();
+  });
+});

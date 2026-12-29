@@ -28,7 +28,39 @@ NEW_OFFICE = {
 STALE_OFFICE = Q(location_id=ACHIEVABLE_ID, address1__iexact=OLD_ADDRESS)
 
 
+# https://www.wfrec.org/contact — separate listing and warmline. Only the
+# physical address and building pin are shared with migration 0033.
+WFREC_ID = 3174823
+WFREC_OLD = {
+    "address1": "5901 Green Valley Circle",
+    "address2": "Suite #320",
+    "city": "Culver City",
+}
+WFREC_OFFICE = {
+    "address1": "777 S. Aviation Boulevard",
+    "address2": "Suite 105",
+    "city": "El Segundo",
+    "zip": "90245",
+    "latitude": 33.9060162,
+    "longitude": -118.3791268,
+}
+STALE_WFREC = Q(location_id=WFREC_ID, **{
+    f"{key}__iexact": value for key, value in WFREC_OLD.items()
+})
+MOVES = ((STALE_OFFICE, NEW_OFFICE), (STALE_WFREC, WFREC_OFFICE))
+
+
 def public_location(obj):
+    if obj.location_id == WFREC_ID and all(
+        (getattr(obj, key) or "").lower() == value.lower()
+        for key, value in WFREC_OLD.items()
+    ):
+        corrected = copy(obj)
+        for field, value in WFREC_OFFICE.items():
+            setattr(corrected, field, value)
+        corrected.geom = Point(corrected.longitude, corrected.latitude, srid=4326)
+        corrected.distance_miles = None  # Stored distance refers to the former office.
+        return corrected
     if obj.location_id != ACHIEVABLE_ID:
         return obj
     corrected = copy(obj)
@@ -52,7 +84,10 @@ def public_location(obj):
 
 def public_addresses(queryset):
     return queryset.alias(**{
-        f"public_{field}": Case(When(STALE_OFFICE, then=Value(NEW_OFFICE[field])), default=F(field), output_field=TextField())
+        f"public_{field}": Case(
+            *(When(guard, then=Value(office[field])) for guard, office in MOVES if field in office),
+            default=F(field), output_field=TextField(),
+        )
         for field in ("name", "address1", "city", "zip")
     }, public_organization=Case(
         When(Q(location_id=ACHIEVABLE_ID, organization="CHDP"), then=Value("Achievable Health")),
@@ -75,13 +110,15 @@ def public_addresses(queryset):
 
 
 def nearby_public_locations(queryset, center, radius_degrees):
-    point = Point(NEW_OFFICE["longitude"], NEW_OFFICE["latitude"], srid=4326)
-    # Leave the ordinary spatial predicate on the indexed source geometry.
-    candidates = Q(geom__isnull=False, geom__dwithin=(center, radius_degrees)) & ~STALE_OFFICE
-    if point.distance(center) <= radius_degrees:
-        candidates |= STALE_OFFICE
+    # Keep the ordinary spatial predicate on the indexed source geometry.
+    candidates = Q(geom__isnull=False, geom__dwithin=(center, radius_degrees))
+    overrides = []
+    for guard, office in MOVES:
+        point = Point(office["longitude"], office["latitude"], srid=4326)
+        candidates &= ~guard
+        if point.distance(center) <= radius_degrees:
+            candidates |= guard
+        overrides.append(When(guard, then=Value(point, output_field=PointField(srid=4326))))
     return queryset.filter(candidates).alias(public_geom=Case(
-        When(STALE_OFFICE, then=Value(point, output_field=PointField(srid=4326))),
-        default=F("geom"),
-        output_field=PointField(srid=4326),
+        *overrides, default=F("geom"), output_field=PointField(srid=4326),
     ))

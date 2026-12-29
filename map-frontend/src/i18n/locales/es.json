@@ -273,7 +273,9 @@
     "map1Q": "¿Cómo uso el mapa KINDD?",
     "map1A": "<p>Usar el mapa es fácil:</p><ol><li>Ingrese su código postal o permita el acceso a su ubicación</li><li>Explore recursos en su área</li><li>Use filtros para reducir por tipo de terapia, seguro, etc.</li><li>Haga clic en un recurso para ver detalles e información de contacto</li></ol>",
     "map2Q": "¿Cómo se verifican los recursos?",
-    "map2A": "<p>Nuestros recursos se verifican a través de listas de proveedores de Centros Regionales y contacto directo. Actualizamos la información regularmente, pero siempre recomendamos llamar para confirmar los detalles antes de su primera visita.</p>"
+    "map2A": "<p>Nuestros recursos se verifican a través de listas de proveedores de Centros Regionales y contacto directo. Actualizamos la información regularmente, pero siempre recomendamos llamar para confirmar los detalles antes de su primera visita.</p>",
+    "adaptiveSportsQ": "¿Dónde puedo encontrar deportes adaptados para jóvenes?",
+    "adaptiveSportsA": "<p>PlayLA Adaptive Youth Sports ofrece actividades deportivas adaptadas gratuitas para jóvenes de 5 a 17 años en distintos lugares de la ciudad de Los Ángeles. Consulte la <a href=\"https://adaptivesportsla.recreation.parks.lacity.gov/\">página del programa de la Ciudad de Los Ángeles</a> para ver las sedes, los requisitos de cada actividad y cómo inscribirse.</p>"
   },
   "about": {
     "title": "Acerca de KiNDD - NDD Resource Navigator",

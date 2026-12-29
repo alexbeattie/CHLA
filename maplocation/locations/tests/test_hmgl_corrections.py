@@ -56,3 +56,38 @@ class HMGLOfficeCorrectionTests(SimpleTestCase):
         self.old.location_id = ACHIEVABLE_ID
         self.old.address1 = "New upstream address"
         self.assertEqual(public_location(self.old).address1, self.old.address1)
+
+
+class WFRECOfficeTests(SimpleTestCase):
+    def setUp(self):
+        self.old = HMGLLocation(
+            location_id=3174823, name="WFREC", address1="5901 Green Valley Circle",
+            address2="Suite #320", city="Culver City", state="CA", zip="90230",
+            latitude=33.98359, longitude=-118.390056, distance_miles=8.5,
+            phones="310-258-4063",
+        )
+
+    def test_serializers_share_office_but_keep_warmline(self):
+        detail = HMGLLocationSerializer(self.old).data
+        listing = HMGLLocationListSerializer(self.old).data
+        feature = HMGLLocationGeoJSONSerializer(self.old).data
+        self.assertEqual(detail["full_address"], "777 S. Aviation Boulevard, Suite 105, El Segundo, CA, 90245")
+        self.assertEqual(detail["full_address"], listing["full_address"])
+        self.assertEqual(detail["full_address"], feature["properties"]["address"])
+        self.assertEqual(feature["geometry"]["coordinates"], [-118.3791268, 33.9060162])
+        self.assertEqual(feature["properties"]["phone"], "310-258-4063")
+        self.assertEqual(detail["name"], "WFREC")
+        self.assertIsNone(detail["distance"])
+        self.assertEqual(self.old.address2, "Suite #320")
+        self.assertEqual(self.old.distance_miles, 8.5)
+
+    def test_no_override_after_any_guard_changes(self):
+        for field, value in (
+            ("address1", "777 S. Aviation Boulevard"), ("address2", "Suite #321"),
+            ("address2", None), ("city", "El Segundo"), ("location_id", 3174824),
+        ):
+            with self.subTest(field=field):
+                original = getattr(self.old, field)
+                setattr(self.old, field, value)
+                self.assertIs(public_location(self.old), self.old)
+                setattr(self.old, field, original)

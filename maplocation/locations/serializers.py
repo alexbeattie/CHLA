@@ -372,6 +372,11 @@ class ProviderV2Serializer(serializers.ModelSerializer):
         """
         data = super().to_representation(instance)
 
+        # A recreation listing with no age or diagnosis details must not
+        # advertise "All Ages" or treatment of "Other" diagnoses.
+        if instance.type == "Adaptive recreation":
+            return data
+
         # Default diagnoses_treated to ["Other"] if NULL or empty
         if not data.get("diagnoses_treated"):
             data["diagnoses_treated"] = ["Other"]
