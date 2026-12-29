@@ -3,7 +3,7 @@ import uuid
 from decimal import Decimal
 
 from django.contrib.gis.geos import Point
-from django.db import migrations
+from django.db import DatabaseError, migrations
 
 
 # Sources: provider websites and their linked Google Maps address markers,
@@ -66,40 +66,62 @@ def compact(value):
 
 
 def street_key(value):
-    street = (value or "").split(",", 1)[0].strip().lower()
+    # Compare through the complete street suffix, allowing a trailing unit,
+    # locality or postal code without requiring comma-separated input.
+    street = (value or "").strip().lower()
     street = re.sub(r"\bavenue\b", "ave", street)
     street = re.sub(r"\bboulevard\b", "blvd", street)
-    return compact(street)
+    match = re.match(r"^(\d+\s+[^,]+?\s+(?:ave|blvd))\b", street)
+    return compact(match[1]) if match else None
 
 
 def matches_site(row, name, address, phone):
     # A shared switchboard alone cannot identify a campus.
     normalized = compact(name)
     brand = any(key in normalized for key in row["brand_keys"])
-    same_street = street_key(address).startswith(street_key(row["address"]))
-    digits = re.sub(r"[^0-9]", "", phone or "")
-    same_phone = compact(row["phone"]) in digits
-    return (
-        compact(row["name"]) in normalized
-        or (same_street and (brand or same_phone))
-        or (brand and same_phone and not compact(address))
+    same_street = street_key(address) == street_key(row["address"])
+    same_phone = any(
+        re.sub(r"\D", "", number)[-10:] == compact(row["phone"])
+        for number in re.findall(r"(?<!\d)(?:1[ .()-]*)?\d{3}[ .()-]*\d{3}[ .-]*\d{4}(?!\d)", phone or "")
     )
+    if compact(row["name"]) == normalized or (same_street and (brand or same_phone)):
+        return True
+    if brand and same_phone and not compact(address):
+        # A named campus without a street must not hide its sibling.
+        campuses = [site for site in RESOURCES if compact(site["name"]) in normalized]
+        return not campuses or row in campuses
+    return False
 
 
-def directory_sites(apps, connection):
-    for model in ("ProviderV2", "Location"):
-        sites = apps.get_model("locations", model).objects.using(connection.alias)
-        yield from sites.values_list("name", "address", "phone").iterator()
-    # HMGL is optional and externally managed. Never create or edit its schema.
-    with connection.cursor() as cursor:
-        cursor.execute("SELECT to_regclass('hmgl.location')")
-        if cursor.fetchone()[0]:
+def hmgl_sites(connection):
+    # An absent external schema is normal in a fresh installation. Once the
+    # schema exists, a missing view or incomplete access must stop the seed.
+    try:
+        with connection.cursor() as cursor:
+            cursor.execute("SELECT to_regnamespace('hmgl')")
+            if cursor.fetchone()[0] is None:
+                return
+            cursor.execute("SELECT row_security_active('hmgl.location'::regclass)")
+            if cursor.fetchone()[0]:
+                raise RuntimeError("0035 cannot check all hmgl.location rows with active row security")
             cursor.execute("""
                 SELECT concat_ws(' ', name, organization), address1,
                        concat_ws(' ', phones, array_to_string(phone_list, ' '))
                 FROM hmgl.location
             """)
             yield from cursor
+    except DatabaseError as exc:
+        raise RuntimeError(
+            "0035 duplicate check failed. Verify hmgl.location, schema USAGE and "
+            "SELECT on name, organization, address1, phones and phone_list."
+        ) from exc
+
+
+def directory_sites(apps, connection):
+    for model in ("ProviderV2", "Location"):
+        sites = apps.get_model("locations", model).objects.using(connection.alias)
+        yield from sites.values_list("name", "address", "phone").iterator()
+    yield from hmgl_sites(connection)
 
 
 def add_resources(apps, schema_editor):
