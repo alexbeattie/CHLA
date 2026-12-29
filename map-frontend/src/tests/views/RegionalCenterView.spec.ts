@@ -13,7 +13,7 @@ afterEach(() => vi.unstubAllGlobals());
 const links = {
   westside: 'https://westsiderc.org/intake/intake-process-birth-to-3/',
   harbor: 'https://www.harborrc.org/services/apply-for-services/',
-  'eastern-la': 'https://www.elarc.org/People-We-Serve/Apply-for-Services/Early-Start-Ages-birth-to-three',
+  'eastern-la': 'https://www.elarc.org/People-We-Serve/Apply-for-Services',
   'north-la-county': 'https://www.nlacrc.org/consumers-families/early-start/eligibility/',
   'south-central-la': 'https://sclarc.org/our-services/apply-for-0-3-years.php',
   lanterman: 'https://lanterman.org/getting-started/',

@@ -96,7 +96,7 @@ export const REGIONAL_CENTERS = {
     name: 'Eastern Los Angeles Regional Center',
     shortName: 'Eastern LA RC',
     slug: 'eastern-la',
-    earlyStartUrl: 'https://www.elarc.org/People-We-Serve/Apply-for-Services/Early-Start-Ages-birth-to-three',
+    earlyStartUrl: 'https://www.elarc.org/People-We-Serve/Apply-for-Services',
     tagline: 'Serving Communities East of Downtown LA',
     description: '<p><strong>Eastern Los Angeles Regional Center</strong> serves individuals with developmental disabilities east of downtown Los Angeles. We provide culturally sensitive services to diverse communities throughout eastern LA County.</p><p>Our bilingual staff serve predominantly Latino communities with culturally appropriate supports and services.</p>',
     color: '#ff9800',
